@@ -36,3 +36,11 @@
 - Read existing code first.
 - List test cases in the commit body.
 - Check the docs instead of guessing APIs.
+
+## Frontend
+- Angular 15.2 on Node 18, pinned in `frontend/.nvmrc` (`nvm use`).
+- Standalone components with lazy `loadComponent` routes.
+- Typed forms, `ChangeDetectionStrategy.OnPush`, no `any`.
+- HTTP services live in `core/api`.
+- Tests with Jasmine and Karma.
+- Before commit: `npm test -- --watch=false --browsers=ChromeHeadless` and `npm run build` in `frontend` must be green.

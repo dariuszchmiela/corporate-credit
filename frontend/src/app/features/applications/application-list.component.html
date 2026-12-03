@@ -1,0 +1,55 @@
+<h1>Credit applications</h1>
+
+<div class="toolbar">
+  <label for="status-filter">Status</label>
+  <select id="status-filter" [formControl]="statusControl" (change)="onStatusChange()">
+    <option value="">All</option>
+    <option *ngFor="let status of statuses" [value]="status">{{ status }}</option>
+  </select>
+</div>
+
+<ng-container *ngIf="viewModel$ | async as vm">
+  <p *ngIf="vm.loading" class="loading" role="status">Loading...</p>
+
+  <p *ngIf="vm.error" class="error" role="alert">{{ vm.error }}</p>
+
+  <ng-container *ngIf="vm.page as page">
+    <table>
+      <thead>
+        <tr>
+          <th>Company</th>
+          <th>Tax ID</th>
+          <th [attr.aria-sort]="ariaSort('amount', vm.query)">
+            <button type="button" class="sort" data-sort="amount" (click)="sortBy('amount', vm.query)">Amount</button>
+          </th>
+          <th>Term (months)</th>
+          <th>Status</th>
+          <th [attr.aria-sort]="ariaSort('createdAt', vm.query)">
+            <button type="button" class="sort" data-sort="createdAt" (click)="sortBy('createdAt', vm.query)">Created</button>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let application of page.content; trackBy: trackById" class="application-row">
+          <td>{{ application.companyName }}</td>
+          <td>{{ application.taxId }}</td>
+          <td class="amount">{{ application.amount | currency: application.currency : 'code' }}</td>
+          <td>{{ application.termMonths }}</td>
+          <td>{{ application.status }}</td>
+          <td>{{ application.createdAt | date: 'yyyy-MM-dd HH:mm' }}</td>
+        </tr>
+        <tr *ngIf="page.content.length === 0">
+          <td colspan="6" class="empty">No applications found</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <nav class="pager">
+      <button type="button" class="previous" [disabled]="page.page === 0" (click)="previous(vm.query)">Previous</button>
+      <span class="pager-info">
+        Page {{ page.totalPages === 0 ? 0 : page.page + 1 }} of {{ page.totalPages }} ({{ page.totalElements }} total)
+      </span>
+      <button type="button" class="next" [disabled]="page.page + 1 >= page.totalPages" (click)="next(vm.query)">Next</button>
+    </nav>
+  </ng-container>
+</ng-container>

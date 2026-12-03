@@ -1,0 +1,53 @@
+:host {
+  display: block;
+}
+
+.toolbar {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 0.5rem;
+  border-bottom: 1px solid #ddd;
+  text-align: left;
+}
+
+.amount {
+  text-align: right;
+}
+
+.sort {
+  background: none;
+  border: 0;
+  font: inherit;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+th[aria-sort='ascending'] .sort::after {
+  content: ' \25B2';
+}
+
+th[aria-sort='descending'] .sort::after {
+  content: ' \25BC';
+}
+
+.pager {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  margin-top: 1rem;
+}
+
+.error {
+  color: #b00020;
+}
