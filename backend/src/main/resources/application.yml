@@ -19,5 +19,12 @@ credit:
   vat-registry:
     enabled: true
     base-url: https://wykazpodatnikowvat.mf.gov.pl/api
+    zone: Europe/Warsaw
     connect-timeout: 2s
     read-timeout: 5s
+    retry:
+      # retries after the first attempt, so 2 means 3 attempts in total
+      max-retries: 2
+      delay: 200ms
+      multiplier: 2
+    concurrency-limit: 5

@@ -4,10 +4,12 @@ import java.net.http.HttpClient;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.springframework.resilience.annotation.EnableResilientMethods;
 import org.springframework.web.client.support.RestClientHttpServiceGroupConfigurer;
 import org.springframework.web.service.registry.ImportHttpServices;
 
 @Configuration
+@EnableResilientMethods
 @ImportHttpServices(group = VatRegistryConfiguration.GROUP, types = VatRegistryClient.class)
 public class VatRegistryConfiguration {
 

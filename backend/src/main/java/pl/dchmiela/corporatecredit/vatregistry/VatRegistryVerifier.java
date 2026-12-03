@@ -2,7 +2,6 @@ package pl.dchmiela.corporatecredit.vatregistry;
 
 import java.time.Clock;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,15 +17,14 @@ public class VatRegistryVerifier {
     static final String NOT_ACTIVE_MESSAGE = "Company is not an active VAT payer";
     static final String UNAVAILABLE_MESSAGE = "VAT registry is not available";
 
-    private static final ZoneId REGISTRY_ZONE = ZoneId.of("Europe/Warsaw");
     private static final Logger LOGGER = LoggerFactory.getLogger(VatRegistryVerifier.class);
 
-    private final VatRegistryClient client;
+    private final VatRegistryGateway gateway;
     private final VatRegistryProperties properties;
     private final Clock clock;
 
-    public VatRegistryVerifier(VatRegistryClient client, VatRegistryProperties properties, Clock clock) {
-        this.client = client;
+    public VatRegistryVerifier(VatRegistryGateway gateway, VatRegistryProperties properties, Clock clock) {
+        this.gateway = gateway;
         this.properties = properties;
         this.clock = clock;
     }
@@ -44,13 +42,13 @@ public class VatRegistryVerifier {
     }
 
     private VatRegistrySearchResponse search(String taxId) {
-        String date = LocalDate.now(clock.withZone(REGISTRY_ZONE)).format(DateTimeFormatter.ISO_LOCAL_DATE);
+        String date = LocalDate.now(clock.withZone(properties.zone())).format(DateTimeFormatter.ISO_LOCAL_DATE);
         try {
-            return client.searchByNip(taxId, date);
+            return gateway.search(taxId, date);
         } catch (RestClientResponseException exception) {
             return handleErrorResponse(exception);
         } catch (RestClientException exception) {
-            LOGGER.error("VAT registry call failed: {}", exception.getMessage());
+            LOGGER.error("VAT registry call failed: {}", exception.getClass().getSimpleName());
             throw new VatRegistryUnavailableException(UNAVAILABLE_MESSAGE, exception);
         }
     }
