@@ -10,7 +10,22 @@ spring:
     hibernate:
       ddl-auto: validate
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized
+      probes:
+        enabled: true
+
 credit:
+  api-docs:
+    title: Corporate Credit API
+    description: Credit applications for companies, with VAT white list verification and credit decisions
+    version: 1.0.0
   application:
     min-amount: 10000
     max-amount: 5000000
