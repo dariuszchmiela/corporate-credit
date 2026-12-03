@@ -1,5 +1,6 @@
 package pl.dchmiela.corporatecredit.api;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
@@ -30,6 +31,9 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     static final String VALIDATION_DETAIL = "Request validation failed";
     static final String UNAUTHENTICATED_DETAIL = "Authentication is required";
     static final String ACCESS_DENIED_DETAIL = "You do not have permission to perform this operation";
+    static final String BASIC_CHALLENGE = "Basic realm=\"corporate-credit\"";
+    static final String REQUESTED_WITH_HEADER = "X-Requested-With";
+    static final String XML_HTTP_REQUEST = "XMLHttpRequest";
     static final String CONCURRENT_MODIFICATION_DETAIL = "Credit application was modified concurrently, retry";
 
     @Override
@@ -75,8 +79,12 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     @ExceptionHandler(AuthenticationException.class)
-    public ProblemDetail handleUnauthenticated() {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, UNAUTHENTICATED_DETAIL);
+    public ResponseEntity<ProblemDetail> handleUnauthenticated(HttpServletRequest request) {
+        ResponseEntity.BodyBuilder response = ResponseEntity.status(HttpStatus.UNAUTHORIZED);
+        if (!XML_HTTP_REQUEST.equals(request.getHeader(REQUESTED_WITH_HEADER))) {
+            response.header(HttpHeaders.WWW_AUTHENTICATE, BASIC_CHALLENGE);
+        }
+        return response.body(ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, UNAUTHENTICATED_DETAIL));
     }
 
     @ExceptionHandler(AccessDeniedException.class)

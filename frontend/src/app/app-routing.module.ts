@@ -2,6 +2,7 @@ import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 
 import { authGuard } from './core/auth/auth.guard';
+import { roleGuard } from './core/auth/role.guard';
 
 const routes: Routes = [
   {
@@ -17,7 +18,8 @@ const routes: Routes = [
   },
   {
     path: 'applications/new',
-    canActivate: [authGuard],
+    canActivate: [authGuard, roleGuard],
+    data: { role: 'ANALYST' },
     loadComponent: () =>
       import('./features/applications/application-create.component').then((module) => module.ApplicationCreateComponent),
   },

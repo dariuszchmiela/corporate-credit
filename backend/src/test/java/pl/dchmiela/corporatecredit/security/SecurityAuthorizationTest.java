@@ -73,9 +73,25 @@ class SecurityAuthorizationTest {
     void listWithoutLoginReturns401ProblemDetail() throws Exception {
         mockMvc.perform(get(BASE_PATH))
                 .andExpect(status().isUnauthorized())
-                .andExpect(header().doesNotExist("WWW-Authenticate"))
+                .andExpect(header().string("WWW-Authenticate", "Basic realm=\"corporate-credit\""))
                 .andExpect(jsonPath("$.status").value(401))
                 .andExpect(jsonPath("$.detail").value("Authentication is required"));
+    }
+
+    @Test
+    void ajaxRequestWithoutLoginGets401WithoutBasicChallenge() throws Exception {
+        mockMvc.perform(get(BASE_PATH).header("X-Requested-With", "XMLHttpRequest"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().doesNotExist("WWW-Authenticate"))
+                .andExpect(jsonPath("$.status").value(401));
+    }
+
+    @Test
+    void ajaxRequestWithWrongPasswordGets401WithoutBasicChallenge() throws Exception {
+        mockMvc.perform(get(BASE_PATH).header("X-Requested-With", "XMLHttpRequest")
+                        .with(httpBasic(DEMO_ANALYST, WRONG_PASSWORD)))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().doesNotExist("WWW-Authenticate"));
     }
 
     @Test

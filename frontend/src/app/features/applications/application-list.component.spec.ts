@@ -4,6 +4,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { TestBed } from '@angular/core/testing';
 import { Observable, Subject, of, throwError } from 'rxjs';
 
+import { FlashMessageService } from '../../core/ui/flash-message.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { CreditApplicationApi } from '../../core/api/credit-application.api';
 import {
@@ -174,6 +175,18 @@ describe('ApplicationListComponent', () => {
     await settle(harness);
 
     expect(router.url).toBe('/applications/11111111-1111-1111-1111-111111111111');
+  });
+
+  it('shows the flash message until dismissed', async () => {
+    TestBed.inject(FlashMessageService).show('No access');
+    const { harness, element } = await open();
+
+    expect(element.querySelector('.flash')?.textContent).toContain('No access');
+
+    element.querySelector<HTMLButtonElement>('.dismiss')?.click();
+    harness.detectChanges();
+
+    expect(element.querySelector('.flash')).toBeNull();
   });
 
   it('hides the new application link for users without the ANALYST role', async () => {

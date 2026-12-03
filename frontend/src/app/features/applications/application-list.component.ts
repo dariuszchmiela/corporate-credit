@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable, catchError, map, of, startWith, switchMap, tap } from 'rxjs';
@@ -13,6 +13,7 @@ import {
   SortField,
 } from '../../core/api/credit-application.models';
 import { AuthService } from '../../core/auth/auth.service';
+import { FlashMessageService } from '../../core/ui/flash-message.service';
 import { problemMessage } from '../../core/api/problem-message';
 import { STATUSES, queryFromParams } from './list-query';
 
@@ -33,10 +34,11 @@ interface ListViewModel {
   templateUrl: './application-list.component.html',
   styleUrls: ['./application-list.component.scss'],
 })
-export class ApplicationListComponent {
+export class ApplicationListComponent implements OnDestroy {
   readonly statuses: ApplicationStatus[] = STATUSES;
   readonly statusControl = new FormControl<StatusFilter>('', { nonNullable: true });
   readonly viewModel$: Observable<ListViewModel>;
+  readonly flashMessage$: Observable<string | null> = this.flash.message$;
   readonly canCreate$: Observable<boolean> = this.auth.hasRole$('ANALYST');
 
   constructor(
@@ -44,12 +46,21 @@ export class ApplicationListComponent {
     private readonly route: ActivatedRoute,
     private readonly router: Router,
     private readonly auth: AuthService,
+    private readonly flash: FlashMessageService,
   ) {
     this.viewModel$ = this.route.queryParamMap.pipe(
       map(queryFromParams),
       tap((query) => this.statusControl.setValue(query.status ?? '', { emitEvent: false })),
       switchMap((query) => this.load(query)),
     );
+  }
+
+  dismissFlash(): void {
+    this.flash.clear();
+  }
+
+  ngOnDestroy(): void {
+    this.flash.clear();
   }
 
   onStatusChange(): void {

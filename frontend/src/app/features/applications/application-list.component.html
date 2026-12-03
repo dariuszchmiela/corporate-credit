@@ -3,6 +3,11 @@
   <a *ngIf="canCreate$ | async" class="new-application" routerLink="/applications/new">New application</a>
 </div>
 
+<p *ngIf="flashMessage$ | async as message" class="error flash" role="alert">
+  {{ message }}
+  <button type="button" class="dismiss" (click)="dismissFlash()">Dismiss</button>
+</p>
+
 <div class="toolbar">
   <label for="status-filter">Status</label>
   <select id="status-filter" [formControl]="statusControl" (change)="onStatusChange()">

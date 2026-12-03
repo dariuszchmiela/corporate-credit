@@ -41,6 +41,14 @@ describe('authInterceptor', () => {
     request.flush({});
   });
 
+  it('marks API calls as XMLHttpRequest, also the login call with its own credentials', () => {
+    client.get(API_URL, { headers: { Authorization: 'Basic other' } }).subscribe();
+
+    const request = http.expectOne(API_URL);
+    expect(request.request.headers.get('X-Requested-With')).toBe('XMLHttpRequest');
+    request.flush({});
+  });
+
   it('does not add the header when logged out', () => {
     auth.authorization = null;
 
@@ -48,6 +56,7 @@ describe('authInterceptor', () => {
 
     const request = http.expectOne(API_URL);
     expect(request.request.headers.has('Authorization')).toBeFalse();
+    expect(request.request.headers.get('X-Requested-With')).toBe('XMLHttpRequest');
     request.flush({});
   });
 
@@ -56,6 +65,7 @@ describe('authInterceptor', () => {
 
     const request = http.expectOne('/assets/config.json');
     expect(request.request.headers.has('Authorization')).toBeFalse();
+    expect(request.request.headers.has('X-Requested-With')).toBeFalse();
     request.flush({});
   });
 
