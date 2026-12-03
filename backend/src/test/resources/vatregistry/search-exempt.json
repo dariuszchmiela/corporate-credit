@@ -1,0 +1,29 @@
+{
+    "result": {
+        "subject": {
+            "name": "Nazwa Firmy 5",
+            "nip": "2051545495",
+            "statusVat": "Zwolniony",
+            "regon": "73048407072664",
+            "pesel": null,
+            "krs": "1234567890",
+            "residenceAddress": null,
+            "workingAddress": "TAKA a Taka 638/992, 75-199 Miejscowość 5",
+            "representatives": [],
+            "authorizedClerks": [],
+            "partners": [],
+            "registrationLegalDate": "2017-07-31",
+            "registrationDenialDate": null,
+            "registrationDenialBasis": "",
+            "restorationDate": "2018-03-24",
+            "restorationBasis": "Ustawa o podatku od towarów i usług Art. 1234",
+            "removalDate": "2018-02-14",
+            "exemptionSmeDate": null,
+            "removalBasis": "Ustawa o podatku od towarów i usług Art. 196",
+            "accountNumbers": [],
+            "hasVirtualAccounts": false
+        },
+        "requestDateTime": "03-12-2026 15:59:50",
+        "requestId": "LFy3G-99e59he"
+    }
+}

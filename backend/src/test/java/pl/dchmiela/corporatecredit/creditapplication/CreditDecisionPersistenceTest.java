@@ -15,7 +15,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import pl.dchmiela.corporatecredit.PostgresContainerConfiguration;
 
-@SpringBootTest
+@SpringBootTest(properties = "credit.vat-registry.enabled=false")
 @AutoConfigureMockMvc
 @Import(PostgresContainerConfiguration.class)
 class CreditDecisionPersistenceTest {

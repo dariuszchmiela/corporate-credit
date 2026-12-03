@@ -9,6 +9,7 @@ import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import pl.dchmiela.corporatecredit.vatregistry.VatRegistryVerifier;
 
 @Service
 public class CreditApplicationService {
@@ -23,18 +24,22 @@ public class CreditApplicationService {
     private final CreditApplicationRepository repository;
     private final CreditApplicationProperties properties;
     private final Clock clock;
+    private final VatRegistryVerifier vatRegistryVerifier;
 
     public CreditApplicationService(
             CreditApplicationRepository repository,
             CreditApplicationProperties properties,
-            Clock clock) {
+            Clock clock,
+            VatRegistryVerifier vatRegistryVerifier) {
         this.repository = repository;
         this.properties = properties;
         this.clock = clock;
+        this.vatRegistryVerifier = vatRegistryVerifier;
     }
 
     public CreditApplication create(CreditApplicationRequest request) {
         validateLimits(request);
+        vatRegistryVerifier.verify(request.taxId());
         CreditApplication saved = repository.save(toApplication(request));
         LOGGER.info("Credit application {} submitted", saved.id());
         return saved;

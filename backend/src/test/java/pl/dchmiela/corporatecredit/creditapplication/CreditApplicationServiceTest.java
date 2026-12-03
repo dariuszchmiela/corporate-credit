@@ -3,6 +3,12 @@ package pl.dchmiela.corporatecredit.creditapplication;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
@@ -12,6 +18,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import pl.dchmiela.corporatecredit.vatregistry.VatRegistryUnavailableException;
+import pl.dchmiela.corporatecredit.vatregistry.VatRegistryVerifier;
+import pl.dchmiela.corporatecredit.vatregistry.VatVerificationException;
 
 class CreditApplicationServiceTest {
 
@@ -26,10 +35,13 @@ class CreditApplicationServiceTest {
     private static final int VALID_TERM = 36;
     private static final String REASON = "Insufficient collateral";
 
+    private final StubRepository repository = new StubRepository();
+    private final VatRegistryVerifier vatRegistryVerifier = mock(VatRegistryVerifier.class);
     private final CreditApplicationService service = new CreditApplicationService(
-            new StubRepository(),
+            repository,
             new CreditApplicationProperties(MIN_AMOUNT, MAX_AMOUNT, MIN_TERM, MAX_TERM),
-            Clock.fixed(NOW, ZoneOffset.UTC));
+            Clock.fixed(NOW, ZoneOffset.UTC),
+            vatRegistryVerifier);
 
     @Test
     void createStoresApplicationAsSubmittedWithClockTime() {
@@ -125,6 +137,40 @@ class CreditApplicationServiceTest {
 
         assertThatThrownBy(() -> service.decide(unknownId, new DecisionRequest(Decision.APPROVE, null)))
                 .isInstanceOf(CreditApplicationNotFoundException.class);
+    }
+
+    @Test
+    void createVerifiesTaxIdInVatRegistry() {
+        service.create(request(VALID_AMOUNT, VALID_TERM));
+
+        verify(vatRegistryVerifier).verify(TAX_ID);
+    }
+
+    @Test
+    void createDoesNotStoreWhenTaxpayerIsNotActive() {
+        doThrow(new VatVerificationException("not active")).when(vatRegistryVerifier).verify(TAX_ID);
+
+        assertThatThrownBy(() -> service.create(request(VALID_AMOUNT, VALID_TERM)))
+                .isInstanceOf(VatVerificationException.class);
+        assertThat(repository.storage).isEmpty();
+    }
+
+    @Test
+    void createDoesNotStoreWhenRegistryIsUnavailable() {
+        doThrow(new VatRegistryUnavailableException("down", new RuntimeException()))
+                .when(vatRegistryVerifier).verify(TAX_ID);
+
+        assertThatThrownBy(() -> service.create(request(VALID_AMOUNT, VALID_TERM)))
+                .isInstanceOf(VatRegistryUnavailableException.class);
+        assertThat(repository.storage).isEmpty();
+    }
+
+    @Test
+    void createSkipsRegistryCallWhenLimitsAreViolated() {
+        assertThatThrownBy(() -> service.create(request(MAX_AMOUNT.add(BigDecimal.ONE), VALID_TERM)))
+                .isInstanceOf(CreditApplicationLimitException.class);
+
+        verify(vatRegistryVerifier, never()).verify(any());
     }
 
     private CreditApplicationRequest request(BigDecimal amount, int termMonths) {

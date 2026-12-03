@@ -16,6 +16,8 @@ import pl.dchmiela.corporatecredit.creditapplication.CreditApplicationLimitExcep
 import pl.dchmiela.corporatecredit.creditapplication.CreditApplicationNotFoundException;
 import pl.dchmiela.corporatecredit.creditapplication.FieldViolation;
 import pl.dchmiela.corporatecredit.creditapplication.InvalidStatusTransitionException;
+import pl.dchmiela.corporatecredit.vatregistry.VatRegistryUnavailableException;
+import pl.dchmiela.corporatecredit.vatregistry.VatVerificationException;
 
 @RestControllerAdvice
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
@@ -54,6 +56,16 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(OptimisticLockingFailureException.class)
     public ProblemDetail handleConcurrentModification() {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, CONCURRENT_MODIFICATION_DETAIL);
+    }
+
+    @ExceptionHandler(VatVerificationException.class)
+    public ProblemDetail handleVatVerificationFailure(VatVerificationException exception) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_ENTITY, exception.getMessage());
+    }
+
+    @ExceptionHandler(VatRegistryUnavailableException.class)
+    public ProblemDetail handleVatRegistryUnavailable(VatRegistryUnavailableException exception) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, exception.getMessage());
     }
 
     private ProblemDetail validationProblem(List<FieldViolation> violations) {
