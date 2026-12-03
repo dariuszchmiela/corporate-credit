@@ -1,6 +1,7 @@
 package pl.dchmiela.corporatecredit.ops;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -18,6 +19,9 @@ import pl.dchmiela.corporatecredit.PostgresContainerConfiguration;
 @Import(PostgresContainerConfiguration.class)
 class ActuatorAndApiDocsTest {
 
+    private static final String LOGIN = "analyst";
+    private static final String ROLE = "ANALYST";
+    private static final String HEALTH_PATH = "/actuator/health";
     private static final String LIVENESS_PATH = "/actuator/health/liveness";
     private static final String READINESS_PATH = "/actuator/health/readiness";
     private static final String PROMETHEUS_PATH = "/actuator/prometheus";
@@ -45,13 +49,35 @@ class ActuatorAndApiDocsTest {
 
     @Test
     void prometheusExposesHttpServerRequestsMetric() throws Exception {
-        mockMvc.perform(get(LIST_PATH)).andExpect(status().isOk());
+        mockMvc.perform(get(LIST_PATH).with(user(LOGIN).roles(ROLE))).andExpect(status().isOk());
 
-        String scrape = mockMvc.perform(get(PROMETHEUS_PATH))
+        String scrape = mockMvc.perform(get(PROMETHEUS_PATH).with(user(LOGIN).roles(ROLE)))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
 
         assertThat(scrape).contains(HTTP_SERVER_METRIC);
+    }
+
+    @Test
+    void healthIsPublic() throws Exception {
+        mockMvc.perform(get(HEALTH_PATH)).andExpect(status().isOk());
+    }
+
+    @Test
+    void prometheusRequiresLogin() throws Exception {
+        mockMvc.perform(get(PROMETHEUS_PATH))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value(401));
+    }
+
+    @Test
+    void metricsRequireLogin() throws Exception {
+        mockMvc.perform(get("/actuator/metrics")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void apiDocsRequireLogin() throws Exception {
+        mockMvc.perform(get(API_DOCS_PATH)).andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -63,7 +89,7 @@ class ActuatorAndApiDocsTest {
 
     @Test
     void apiDocsDescribeCreditApplicationPathsWithConfiguredInfo() throws Exception {
-        mockMvc.perform(get(API_DOCS_PATH))
+        mockMvc.perform(get(API_DOCS_PATH).with(user(LOGIN).roles(ROLE)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.paths['/api/v1/credit-applications']").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/credit-applications/{id}']").exists())
@@ -74,7 +100,7 @@ class ActuatorAndApiDocsTest {
 
     @Test
     void createOperationDescribesProblemResponses() throws Exception {
-        mockMvc.perform(get(API_DOCS_PATH))
+        mockMvc.perform(get(API_DOCS_PATH).with(user(LOGIN).roles(ROLE)))
                 .andExpect(jsonPath("$.paths['/api/v1/credit-applications'].post.responses['201']").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/credit-applications'].post.responses['400']").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/credit-applications'].post.responses['422']").exists())

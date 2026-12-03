@@ -7,6 +7,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -15,6 +17,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 import pl.dchmiela.corporatecredit.creditapplication.CreditApplicationLimitException;
 import pl.dchmiela.corporatecredit.creditapplication.CreditApplicationNotFoundException;
 import pl.dchmiela.corporatecredit.creditapplication.FieldViolation;
+import pl.dchmiela.corporatecredit.creditapplication.FourEyesViolationException;
 import pl.dchmiela.corporatecredit.creditapplication.InvalidListQueryException;
 import pl.dchmiela.corporatecredit.creditapplication.InvalidStatusTransitionException;
 import pl.dchmiela.corporatecredit.vatregistry.VatRegistryUnavailableException;
@@ -25,6 +28,9 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     static final String ERRORS_PROPERTY = "errors";
     static final String VALIDATION_DETAIL = "Request validation failed";
+    static final String UNAUTHENTICATED_DETAIL = "Authentication is required";
+    static final String ACCESS_DENIED_DETAIL = "You do not have permission to perform this operation";
+    static final String BASIC_CHALLENGE = "Basic realm=\"corporate-credit\"";
     static final String CONCURRENT_MODIFICATION_DETAIL = "Credit application was modified concurrently, retry";
 
     @Override
@@ -62,6 +68,23 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(OptimisticLockingFailureException.class)
     public ProblemDetail handleConcurrentModification() {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, CONCURRENT_MODIFICATION_DETAIL);
+    }
+
+    @ExceptionHandler(FourEyesViolationException.class)
+    public ProblemDetail handleFourEyesViolation(FourEyesViolationException exception) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, exception.getMessage());
+    }
+
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<ProblemDetail> handleUnauthenticated() {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .header(HttpHeaders.WWW_AUTHENTICATE, BASIC_CHALLENGE)
+                .body(ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, UNAUTHENTICATED_DETAIL));
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ProblemDetail handleAccessDenied() {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, ACCESS_DENIED_DETAIL);
     }
 
     @ExceptionHandler(VatVerificationException.class)

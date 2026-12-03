@@ -55,6 +55,23 @@ An analyst then approves it, or rejects it with a reason, and every application 
 Database settings come from `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` and `DB_PASSWORD`; the defaults match `backend/compose.yaml`.
 Running the backend tests on Podman is described in [backend/README.md](backend/README.md).
 
+## Security
+
+The API uses HTTP Basic with in-memory demo users defined in `credit.security.users` (BCrypt hashes in `application.yml`).
+
+| Login | Password | Roles | Can |
+|---|---|---|---|
+| `analyst` | `analyst123` | ANALYST | submit and read applications |
+| `approver` | `approver123` | APPROVER | decide and read applications |
+| `senior` | `senior123` | ANALYST, APPROVER | everything, but never decides an application submitted by the same login |
+
+```bash
+curl -u analyst:analyst123 http://localhost:8080/api/v1/credit-applications
+```
+
+`/actuator/health/**` and `/actuator/info` are public; the rest of Actuator and Swagger UI need a login.
+The frontend does not send credentials yet, so it works against the API only after a login is added.
+
 ## API docs and operations
 
 With the backend on `localhost:8080`:
@@ -73,4 +90,6 @@ The `prod` profile turns Swagger UI and the OpenAPI JSON off.
 - **Liquibase with `ddl-auto: validate`.** Liquibase owns the schema and Hibernate only checks that entities match it.
 - **Testcontainers.** Integration tests run against a real PostgreSQL instead of an in-memory database.
 - **`ProblemDetail` for errors.** All errors come from one `@RestControllerAdvice` with field violations in an `errors` array, so the frontend maps them onto form fields.
+- **Four eyes rule.** Each application stores `created_by`; deciding your own application returns 403, so the rule holds even for a user with both roles.
+- **Stateless HTTP Basic with `SecurityFilterChain`.** 401 and 403 are rendered as `ProblemDetail` by the same `@RestControllerAdvice` as every other error.
 - **`@Version` for optimistic locking.** Two analysts deciding the same application cannot overwrite each other; the loser gets 409.

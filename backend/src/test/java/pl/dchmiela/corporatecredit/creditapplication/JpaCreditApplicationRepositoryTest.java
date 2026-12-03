@@ -27,6 +27,7 @@ import pl.dchmiela.corporatecredit.PostgresContainerConfiguration;
 })
 class JpaCreditApplicationRepositoryTest {
 
+    private static final String CREATED_BY = "analyst";
     private static final UUID ID = UUID.fromString("22222222-2222-2222-2222-222222222222");
     private static final Instant CREATED_AT = Instant.parse("2026-01-15T10:00:00.123456Z");
     private static final BigDecimal AMOUNT = new BigDecimal("250000.50");
@@ -121,6 +122,6 @@ class JpaCreditApplicationRepositoryTest {
     private CreditApplication application() {
         return new CreditApplication(
                 ID, "Acme Sp. z o.o.", "1234567890", AMOUNT,
-                CreditCurrency.EUR, 36, ApplicationStatus.SUBMITTED, CREATED_AT, null, null, 0);
+                CreditCurrency.EUR, 36, ApplicationStatus.SUBMITTED, CREATED_AT, CREATED_BY, null, null, 0);
     }
 }

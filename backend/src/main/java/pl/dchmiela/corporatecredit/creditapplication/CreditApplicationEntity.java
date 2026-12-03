@@ -41,6 +41,9 @@ public class CreditApplicationEntity {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
+    @Column(name = "created_by", nullable = false, length = 100)
+    private String createdBy;
+
     @Column(name = "decided_at")
     private Instant decidedAt;
 
@@ -63,6 +66,7 @@ public class CreditApplicationEntity {
             int termMonths,
             ApplicationStatus status,
             Instant createdAt,
+            String createdBy,
             Instant decidedAt,
             String decisionReason,
             long version) {
@@ -74,6 +78,7 @@ public class CreditApplicationEntity {
         this.termMonths = termMonths;
         this.status = status;
         this.createdAt = createdAt;
+        this.createdBy = createdBy;
         this.decidedAt = decidedAt;
         this.decisionReason = decisionReason;
         this.version = version;
@@ -109,6 +114,10 @@ public class CreditApplicationEntity {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public String getCreatedBy() {
+        return createdBy;
     }
 
     public Instant getDecidedAt() {

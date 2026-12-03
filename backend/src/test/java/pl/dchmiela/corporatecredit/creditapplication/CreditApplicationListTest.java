@@ -22,14 +22,19 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.security.test.context.support.WithMockUser;
+import pl.dchmiela.corporatecredit.security.CreditSecurityProperties;
+import pl.dchmiela.corporatecredit.security.SecurityConfiguration;
 import pl.dchmiela.corporatecredit.config.ClockConfig;
 import pl.dchmiela.corporatecredit.vatregistry.VatRegistryVerifier;
 
 @WebMvcTest(CreditApplicationController.class)
-@Import({CreditApplicationService.class, ClockConfig.class})
-@EnableConfigurationProperties(CreditApplicationProperties.class)
+@Import({CreditApplicationService.class, ClockConfig.class, SecurityConfiguration.class})
+@EnableConfigurationProperties({CreditApplicationProperties.class, CreditSecurityProperties.class})
+@WithMockUser(username = "analyst", roles = {"ANALYST", "APPROVER"})
 class CreditApplicationListTest {
 
+    private static final String CREATED_BY = "analyst";
     private static final String BASE_PATH = "/api/v1/credit-applications";
     private static final UUID APPLICATION_ID = UUID.fromString("11111111-1111-1111-1111-111111111111");
     private static final Instant CREATED_AT = Instant.parse("2026-01-15T10:00:00Z");
@@ -122,6 +127,6 @@ class CreditApplicationListTest {
     private CreditApplication application() {
         return new CreditApplication(
                 APPLICATION_ID, "Acme", "1234567890", new BigDecimal("250000"),
-                CreditCurrency.PLN, 36, ApplicationStatus.SUBMITTED, CREATED_AT, null, null, 0);
+                CreditCurrency.PLN, 36, ApplicationStatus.SUBMITTED, CREATED_AT, CREATED_BY, null, null, 0);
     }
 }

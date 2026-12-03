@@ -49,16 +49,18 @@ public class CreditApplicationService {
         this.vatRegistryVerifier = vatRegistryVerifier;
     }
 
-    public CreditApplication create(CreditApplicationRequest request) {
+    public CreditApplication create(CreditApplicationRequest request, String createdBy) {
         validateLimits(request);
         vatRegistryVerifier.verify(request.taxId());
-        CreditApplication saved = repository.save(toApplication(request));
+        CreditApplication saved = repository.save(toApplication(request, createdBy));
         LOGGER.info("Credit application {} submitted", saved.id());
         return saved;
     }
 
-    public CreditApplication decide(UUID id, DecisionRequest request) {
-        CreditApplication decided = get(id)
+    public CreditApplication decide(UUID id, DecisionRequest request, String decidedBy) {
+        CreditApplication application = get(id);
+        verifyFourEyes(application, decidedBy);
+        CreditApplication decided = application
                 .decide(request.decision().targetStatus(), request.reason(), now());
         CreditApplication saved = repository.save(decided);
         LOGGER.info("Credit application {} decided as {}", saved.id(), saved.status());
@@ -79,6 +81,13 @@ public class CreditApplicationService {
     public CreditApplication get(UUID id) {
         return repository.findById(id)
                 .orElseThrow(() -> new CreditApplicationNotFoundException(id));
+    }
+
+    private void verifyFourEyes(CreditApplication application, String decidedBy) {
+        if (application.createdBy().equals(decidedBy)) {
+            LOGGER.warn("Credit application {} decision refused, four eyes rule", application.id());
+            throw new FourEyesViolationException();
+        }
     }
 
     private int resolvePage(Integer page, List<FieldViolation> violations) {
@@ -150,7 +159,7 @@ public class CreditApplicationService {
         return LIMIT_MESSAGE_FORMAT.formatted(properties.minTermMonths(), properties.maxTermMonths());
     }
 
-    private CreditApplication toApplication(CreditApplicationRequest request) {
+    private CreditApplication toApplication(CreditApplicationRequest request, String createdBy) {
         return new CreditApplication(
                 UUID.randomUUID(),
                 request.companyName(),
@@ -160,6 +169,7 @@ public class CreditApplicationService {
                 request.termMonths(),
                 ApplicationStatus.SUBMITTED,
                 now(),
+                createdBy,
                 null,
                 null,
                 0);

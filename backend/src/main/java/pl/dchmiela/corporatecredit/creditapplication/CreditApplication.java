@@ -13,6 +13,7 @@ public record CreditApplication(
         int termMonths,
         ApplicationStatus status,
         Instant createdAt,
+        String createdBy,
         Instant decidedAt,
         String decisionReason,
         long version) {
@@ -23,6 +24,6 @@ public record CreditApplication(
         }
         return new CreditApplication(
                 id, companyName, taxId, amount, currency, termMonths,
-                target, createdAt, decidedAt, reason, version);
+                target, createdAt, createdBy, decidedAt, reason, version);
     }
 }

@@ -16,14 +16,23 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.security.test.context.support.WithMockUser;
+import pl.dchmiela.corporatecredit.security.CreditSecurityProperties;
+import pl.dchmiela.corporatecredit.security.SecurityConfiguration;
 
 @WebMvcTest(CreditApplicationController.class)
+@Import(SecurityConfiguration.class)
+@EnableConfigurationProperties(CreditSecurityProperties.class)
+@WithMockUser(username = "analyst", roles = {"ANALYST", "APPROVER"})
 class CreditApplicationControllerTest {
 
+    private static final String USER = "analyst";
     private static final String BASE_PATH = "/api/v1/credit-applications";
     private static final UUID APPLICATION_ID = UUID.fromString("11111111-1111-1111-1111-111111111111");
     private static final Instant CREATED_AT = Instant.parse("2026-01-15T10:00:00Z");
@@ -53,7 +62,7 @@ class CreditApplicationControllerTest {
 
     @Test
     void createReturns201WithLocationAndBody() throws Exception {
-        when(service.create(any(CreditApplicationRequest.class))).thenReturn(storedApplication());
+        when(service.create(any(CreditApplicationRequest.class), eq(USER))).thenReturn(storedApplication());
 
         mockMvc.perform(post(BASE_PATH).contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
                 .andExpect(status().isCreated())
@@ -92,7 +101,7 @@ class CreditApplicationControllerTest {
 
     @Test
     void createReturns400WhenAmountIsOutsideLimits() throws Exception {
-        when(service.create(any(CreditApplicationRequest.class)))
+        when(service.create(any(CreditApplicationRequest.class), eq(USER)))
                 .thenThrow(new CreditApplicationLimitException(
                         List.of(new FieldViolation("amount", LIMIT_MESSAGE))));
 
@@ -122,7 +131,7 @@ class CreditApplicationControllerTest {
 
     @Test
     void decideReturns200ForApproval() throws Exception {
-        when(service.decide(eq(APPLICATION_ID), any(DecisionRequest.class)))
+        when(service.decide(eq(APPLICATION_ID), any(DecisionRequest.class), eq(USER)))
                 .thenReturn(decidedApplication(ApplicationStatus.APPROVED, null));
 
         mockMvc.perform(post(DECISION_PATH).contentType(MediaType.APPLICATION_JSON).content(APPROVE_BODY))
@@ -133,7 +142,7 @@ class CreditApplicationControllerTest {
 
     @Test
     void decideReturns200ForRejectionWithReason() throws Exception {
-        when(service.decide(eq(APPLICATION_ID), any(DecisionRequest.class)))
+        when(service.decide(eq(APPLICATION_ID), any(DecisionRequest.class), eq(USER)))
                 .thenReturn(decidedApplication(ApplicationStatus.REJECTED, "Insufficient collateral"));
 
         mockMvc.perform(post(DECISION_PATH).contentType(MediaType.APPLICATION_JSON).content(REJECT_WITH_REASON_BODY))
@@ -152,7 +161,7 @@ class CreditApplicationControllerTest {
 
     @Test
     void decideReturns404ForUnknownApplication() throws Exception {
-        when(service.decide(eq(APPLICATION_ID), any(DecisionRequest.class)))
+        when(service.decide(eq(APPLICATION_ID), any(DecisionRequest.class), eq(USER)))
                 .thenThrow(new CreditApplicationNotFoundException(APPLICATION_ID));
 
         mockMvc.perform(post(DECISION_PATH).contentType(MediaType.APPLICATION_JSON).content(APPROVE_BODY))
@@ -162,7 +171,7 @@ class CreditApplicationControllerTest {
 
     @Test
     void decideReturns409WhenStatusDoesNotAllowTransition() throws Exception {
-        when(service.decide(eq(APPLICATION_ID), any(DecisionRequest.class)))
+        when(service.decide(eq(APPLICATION_ID), any(DecisionRequest.class), eq(USER)))
                 .thenThrow(new InvalidStatusTransitionException(ApplicationStatus.APPROVED, ApplicationStatus.REJECTED));
 
         mockMvc.perform(post(DECISION_PATH).contentType(MediaType.APPLICATION_JSON).content(APPROVE_BODY))
@@ -172,7 +181,7 @@ class CreditApplicationControllerTest {
 
     @Test
     void decideReturns409OnOptimisticLockFailure() throws Exception {
-        when(service.decide(eq(APPLICATION_ID), any(DecisionRequest.class)))
+        when(service.decide(eq(APPLICATION_ID), any(DecisionRequest.class), eq(USER)))
                 .thenThrow(new OptimisticLockingFailureException("stale version"));
 
         mockMvc.perform(post(DECISION_PATH).contentType(MediaType.APPLICATION_JSON).content(APPROVE_BODY))
@@ -180,15 +189,26 @@ class CreditApplicationControllerTest {
                 .andExpect(jsonPath("$.status").value(409));
     }
 
+    @Test
+    void decideReturns403WhenDecisionMakerSubmittedTheApplication() throws Exception {
+        when(service.decide(eq(APPLICATION_ID), any(DecisionRequest.class), eq(USER)))
+                .thenThrow(new FourEyesViolationException());
+
+        mockMvc.perform(post(DECISION_PATH).contentType(MediaType.APPLICATION_JSON).content(APPROVE_BODY))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.status").value(403))
+                .andExpect(jsonPath("$.detail").value(FourEyesViolationException.MESSAGE));
+    }
+
     private CreditApplication decidedApplication(ApplicationStatus status, String reason) {
         return new CreditApplication(
                 APPLICATION_ID, "Acme", "1234567890", new BigDecimal("250000"),
-                CreditCurrency.PLN, 36, status, CREATED_AT, DECIDED_AT, reason, 1);
+                CreditCurrency.PLN, 36, status, CREATED_AT, USER, DECIDED_AT, reason, 1);
     }
 
     private CreditApplication storedApplication() {
         return new CreditApplication(
                 APPLICATION_ID, "Acme", "1234567890", new BigDecimal("250000"),
-                CreditCurrency.PLN, 36, ApplicationStatus.SUBMITTED, CREATED_AT, null, null, 0);
+                CreditCurrency.PLN, 36, ApplicationStatus.SUBMITTED, CREATED_AT, USER, null, null, 0);
     }
 }

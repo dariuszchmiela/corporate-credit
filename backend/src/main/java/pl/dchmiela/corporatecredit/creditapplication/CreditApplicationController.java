@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.net.URI;
+import java.security.Principal;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -28,9 +29,9 @@ import pl.dchmiela.corporatecredit.api.PageResponse;
 @RequestMapping(CreditApplicationController.BASE_PATH)
 public class CreditApplicationController {
 
-    static final String BASE_PATH = "/api/v1/credit-applications";
+    public static final String BASE_PATH = "/api/v1/credit-applications";
     private static final String ID_PATH = "/{id}";
-    private static final String DECISION_PATH = "/{id}/decision";
+    public static final String DECISION_PATH = "/{id}/decision";
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CreditApplicationController.class);
 
@@ -50,9 +51,11 @@ public class CreditApplicationController {
     @ApiResponse(responseCode = "503", description = "VAT white list is not available, the application is not stored",
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
     @PostMapping
-    public ResponseEntity<CreditApplicationResponse> create(@Valid @RequestBody CreditApplicationRequest request) {
+    public ResponseEntity<CreditApplicationResponse> create(
+            @Valid @RequestBody CreditApplicationRequest request,
+            Principal principal) {
         LOGGER.info("Received credit application create request");
-        CreditApplicationResponse response = CreditApplicationResponse.from(service.create(request));
+        CreditApplicationResponse response = CreditApplicationResponse.from(service.create(request, principal.getName()));
         return ResponseEntity.created(locationOf(response.id())).body(response);
     }
 
@@ -89,14 +92,17 @@ public class CreditApplicationController {
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "404", description = "Application not found",
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "403", description = "The decision maker created the application (four eyes rule) or lacks the APPROVER role",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "409", description = "Application was already decided or modified concurrently",
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
     @PostMapping(DECISION_PATH)
     public CreditApplicationResponse decide(
             @PathVariable UUID id,
-            @Valid @RequestBody DecisionRequest request) {
+            @Valid @RequestBody DecisionRequest request,
+            Principal principal) {
         LOGGER.info("Received credit application decision request for {}", id);
-        return CreditApplicationResponse.from(service.decide(id, request));
+        return CreditApplicationResponse.from(service.decide(id, request, principal.getName()));
     }
 
     private URI locationOf(UUID id) {

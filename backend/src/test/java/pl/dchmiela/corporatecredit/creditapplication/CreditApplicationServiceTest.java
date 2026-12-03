@@ -25,6 +25,8 @@ import pl.dchmiela.corporatecredit.vatregistry.VatVerificationException;
 
 class CreditApplicationServiceTest {
 
+    private static final String ANALYST = "analyst";
+    private static final String APPROVER = "approver";
     private static final Instant NOW = Instant.parse("2026-01-15T10:00:00Z");
     private static final BigDecimal MIN_AMOUNT = new BigDecimal("10000");
     private static final BigDecimal MAX_AMOUNT = new BigDecimal("5000000");
@@ -49,7 +51,7 @@ class CreditApplicationServiceTest {
 
     @Test
     void createStoresApplicationAsSubmittedWithClockTime() {
-        CreditApplication created = service.create(request(VALID_AMOUNT, VALID_TERM));
+        CreditApplication created = service.create(request(VALID_AMOUNT, VALID_TERM), ANALYST);
 
         assertThat(created.id()).isNotNull();
         assertThat(created.status()).isEqualTo(ApplicationStatus.SUBMITTED);
@@ -60,7 +62,7 @@ class CreditApplicationServiceTest {
 
     @Test
     void getReturnsStoredApplication() {
-        CreditApplication created = service.create(request(VALID_AMOUNT, VALID_TERM));
+        CreditApplication created = service.create(request(VALID_AMOUNT, VALID_TERM), ANALYST);
 
         assertThat(service.get(created.id())).isEqualTo(created);
     }
@@ -75,13 +77,13 @@ class CreditApplicationServiceTest {
 
     @Test
     void createAcceptsAmountAndTermOnTheLimits() {
-        assertThat(service.create(request(MIN_AMOUNT, MIN_TERM))).isNotNull();
-        assertThat(service.create(request(MAX_AMOUNT, MAX_TERM))).isNotNull();
+        assertThat(service.create(request(MIN_AMOUNT, MIN_TERM), ANALYST)).isNotNull();
+        assertThat(service.create(request(MAX_AMOUNT, MAX_TERM), ANALYST)).isNotNull();
     }
 
     @Test
     void createRejectsAmountBelowMinimum() {
-        assertThatThrownBy(() -> service.create(request(MIN_AMOUNT.subtract(BigDecimal.ONE), VALID_TERM)))
+        assertThatThrownBy(() -> service.create(request(MIN_AMOUNT.subtract(BigDecimal.ONE), VALID_TERM), ANALYST))
                 .isInstanceOfSatisfying(CreditApplicationLimitException.class, exception ->
                         assertThat(exception.getViolations())
                                 .extracting(FieldViolation::field)
@@ -90,13 +92,13 @@ class CreditApplicationServiceTest {
 
     @Test
     void createRejectsAmountAboveMaximum() {
-        assertThatThrownBy(() -> service.create(request(MAX_AMOUNT.add(BigDecimal.ONE), VALID_TERM)))
+        assertThatThrownBy(() -> service.create(request(MAX_AMOUNT.add(BigDecimal.ONE), VALID_TERM), ANALYST))
                 .isInstanceOf(CreditApplicationLimitException.class);
     }
 
     @Test
     void createReportsBothAmountAndTermViolations() {
-        assertThatThrownBy(() -> service.create(request(MAX_AMOUNT.add(BigDecimal.ONE), MAX_TERM + 1)))
+        assertThatThrownBy(() -> service.create(request(MAX_AMOUNT.add(BigDecimal.ONE), MAX_TERM + 1), ANALYST))
                 .isInstanceOfSatisfying(CreditApplicationLimitException.class, exception ->
                         assertThat(exception.getViolations())
                                 .extracting(FieldViolation::field)
@@ -107,9 +109,9 @@ class CreditApplicationServiceTest {
 
     @Test
     void decideApprovesApplicationAndStampsClockTime() {
-        CreditApplication created = service.create(request(VALID_AMOUNT, VALID_TERM));
+        CreditApplication created = service.create(request(VALID_AMOUNT, VALID_TERM), ANALYST);
 
-        CreditApplication decided = service.decide(created.id(), new DecisionRequest(Decision.APPROVE, null));
+        CreditApplication decided = service.decide(created.id(), new DecisionRequest(Decision.APPROVE, null), APPROVER);
 
         assertThat(decided.status()).isEqualTo(ApplicationStatus.APPROVED);
         assertThat(decided.decidedAt()).isEqualTo(NOW);
@@ -118,9 +120,9 @@ class CreditApplicationServiceTest {
 
     @Test
     void decideStoresRejectionReason() {
-        CreditApplication created = service.create(request(VALID_AMOUNT, VALID_TERM));
+        CreditApplication created = service.create(request(VALID_AMOUNT, VALID_TERM), ANALYST);
 
-        CreditApplication decided = service.decide(created.id(), new DecisionRequest(Decision.REJECT, REASON));
+        CreditApplication decided = service.decide(created.id(), new DecisionRequest(Decision.REJECT, REASON), APPROVER);
 
         assertThat(decided.status()).isEqualTo(ApplicationStatus.REJECTED);
         assertThat(decided.decisionReason()).isEqualTo(REASON);
@@ -128,10 +130,10 @@ class CreditApplicationServiceTest {
 
     @Test
     void decideThrowsWhenApplicationIsAlreadyDecided() {
-        CreditApplication created = service.create(request(VALID_AMOUNT, VALID_TERM));
-        service.decide(created.id(), new DecisionRequest(Decision.APPROVE, null));
+        CreditApplication created = service.create(request(VALID_AMOUNT, VALID_TERM), ANALYST);
+        service.decide(created.id(), new DecisionRequest(Decision.APPROVE, null), APPROVER);
 
-        assertThatThrownBy(() -> service.decide(created.id(), new DecisionRequest(Decision.REJECT, REASON)))
+        assertThatThrownBy(() -> service.decide(created.id(), new DecisionRequest(Decision.REJECT, REASON), APPROVER))
                 .isInstanceOf(InvalidStatusTransitionException.class);
     }
 
@@ -139,13 +141,29 @@ class CreditApplicationServiceTest {
     void decideThrowsWhenApplicationIsMissing() {
         UUID unknownId = UUID.randomUUID();
 
-        assertThatThrownBy(() -> service.decide(unknownId, new DecisionRequest(Decision.APPROVE, null)))
+        assertThatThrownBy(() -> service.decide(unknownId, new DecisionRequest(Decision.APPROVE, null), APPROVER))
                 .isInstanceOf(CreditApplicationNotFoundException.class);
     }
 
     @Test
+    void createStoresTheLoginOfTheSubmitter() {
+        CreditApplication created = service.create(request(VALID_AMOUNT, VALID_TERM), ANALYST);
+
+        assertThat(created.createdBy()).isEqualTo(ANALYST);
+    }
+
+    @Test
+    void decideThrowsWhenDecisionMakerSubmittedTheApplication() {
+        CreditApplication created = service.create(request(VALID_AMOUNT, VALID_TERM), ANALYST);
+
+        assertThatThrownBy(() -> service.decide(created.id(), new DecisionRequest(Decision.APPROVE, null), ANALYST))
+                .isInstanceOf(FourEyesViolationException.class);
+        assertThat(service.get(created.id()).status()).isEqualTo(ApplicationStatus.SUBMITTED);
+    }
+
+    @Test
     void createVerifiesTaxIdInVatRegistry() {
-        service.create(request(VALID_AMOUNT, VALID_TERM));
+        service.create(request(VALID_AMOUNT, VALID_TERM), ANALYST);
 
         verify(vatRegistryVerifier).verify(TAX_ID);
     }
@@ -154,7 +172,7 @@ class CreditApplicationServiceTest {
     void createDoesNotStoreWhenTaxpayerIsNotActive() {
         doThrow(new VatVerificationException("not active")).when(vatRegistryVerifier).verify(TAX_ID);
 
-        assertThatThrownBy(() -> service.create(request(VALID_AMOUNT, VALID_TERM)))
+        assertThatThrownBy(() -> service.create(request(VALID_AMOUNT, VALID_TERM), ANALYST))
                 .isInstanceOf(VatVerificationException.class);
         assertThat(repository.storage).isEmpty();
     }
@@ -164,14 +182,14 @@ class CreditApplicationServiceTest {
         doThrow(new VatRegistryUnavailableException("down", new RuntimeException()))
                 .when(vatRegistryVerifier).verify(TAX_ID);
 
-        assertThatThrownBy(() -> service.create(request(VALID_AMOUNT, VALID_TERM)))
+        assertThatThrownBy(() -> service.create(request(VALID_AMOUNT, VALID_TERM), ANALYST))
                 .isInstanceOf(VatRegistryUnavailableException.class);
         assertThat(repository.storage).isEmpty();
     }
 
     @Test
     void createSkipsRegistryCallWhenLimitsAreViolated() {
-        assertThatThrownBy(() -> service.create(request(MAX_AMOUNT.add(BigDecimal.ONE), VALID_TERM)))
+        assertThatThrownBy(() -> service.create(request(MAX_AMOUNT.add(BigDecimal.ONE), VALID_TERM), ANALYST))
                 .isInstanceOf(CreditApplicationLimitException.class);
 
         verify(vatRegistryVerifier, never()).verify(any());

@@ -15,6 +15,7 @@ public class CreditApplicationMapper {
                 application.termMonths(),
                 application.status(),
                 application.createdAt(),
+                application.createdBy(),
                 application.decidedAt(),
                 application.decisionReason(),
                 application.version());
@@ -30,6 +31,7 @@ public class CreditApplicationMapper {
                 entity.getTermMonths(),
                 entity.getStatus(),
                 entity.getCreatedAt(),
+                entity.getCreatedBy(),
                 entity.getDecidedAt(),
                 entity.getDecisionReason(),
                 entity.getVersion());

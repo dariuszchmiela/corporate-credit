@@ -12,6 +12,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 class CreditApplicationTest {
 
+    private static final String CREATED_BY = "analyst";
     private static final Instant CREATED_AT = Instant.parse("2026-01-15T10:00:00Z");
     private static final Instant DECIDED_AT = Instant.parse("2026-01-16T09:30:00Z");
     private static final String REASON = "Insufficient collateral";
@@ -58,6 +59,6 @@ class CreditApplicationTest {
     private CreditApplication application(ApplicationStatus status) {
         return new CreditApplication(
                 UUID.randomUUID(), "Acme", "1234567890", new BigDecimal("250000"),
-                CreditCurrency.PLN, 36, status, CREATED_AT, null, null, 0);
+                CreditCurrency.PLN, 36, status, CREATED_AT, CREATED_BY, null, null, 0);
     }
 }

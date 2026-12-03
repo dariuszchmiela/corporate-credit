@@ -1,0 +1,18 @@
+databaseChangeLog:
+  - changeSet:
+      id: 004
+      author: dchmiela
+      changes:
+        - addColumn:
+            tableName: credit_application
+            columns:
+              - column:
+                  name: created_by
+                  type: varchar(100)
+                  defaultValue: legacy
+                  constraints:
+                    nullable: false
+        - dropDefaultValue:
+            tableName: credit_application
+            columnName: created_by
+            columnDataType: varchar(100)

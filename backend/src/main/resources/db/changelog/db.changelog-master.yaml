@@ -5,3 +5,5 @@ databaseChangeLog:
       file: db/changelog/changes/002-add-credit-decision.yaml
   - include:
       file: db/changelog/changes/003-add-status-created-at-index.yaml
+  - include:
+      file: db/changelog/changes/004-add-created-by.yaml

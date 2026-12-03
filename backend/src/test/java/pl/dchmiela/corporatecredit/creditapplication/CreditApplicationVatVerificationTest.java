@@ -17,14 +17,18 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.security.test.context.support.WithMockUser;
+import pl.dchmiela.corporatecredit.security.CreditSecurityProperties;
+import pl.dchmiela.corporatecredit.security.SecurityConfiguration;
 import pl.dchmiela.corporatecredit.config.ClockConfig;
 import pl.dchmiela.corporatecredit.vatregistry.VatRegistryUnavailableException;
 import pl.dchmiela.corporatecredit.vatregistry.VatRegistryVerifier;
 import pl.dchmiela.corporatecredit.vatregistry.VatVerificationException;
 
 @WebMvcTest(CreditApplicationController.class)
-@Import({CreditApplicationService.class, ClockConfig.class})
-@EnableConfigurationProperties(CreditApplicationProperties.class)
+@Import({CreditApplicationService.class, ClockConfig.class, SecurityConfiguration.class})
+@EnableConfigurationProperties({CreditApplicationProperties.class, CreditSecurityProperties.class})
+@WithMockUser(username = "analyst", roles = {"ANALYST", "APPROVER"})
 class CreditApplicationVatVerificationTest {
 
     private static final String BASE_PATH = "/api/v1/credit-applications";

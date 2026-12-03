@@ -1,5 +1,6 @@
 package pl.dchmiela.corporatecredit.creditapplication;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -22,6 +23,9 @@ import pl.dchmiela.corporatecredit.PostgresContainerConfiguration;
 @Import(PostgresContainerConfiguration.class)
 class CreditApplicationListPersistenceTest {
 
+    private static final String LOGIN = "analyst";
+    private static final String ROLE = "ANALYST";
+    private static final String CREATED_BY = "analyst";
     private static final String BASE_PATH = "/api/v1/credit-applications";
     private static final int TOTAL = 25;
     private static final int APPROVED_COUNT = 10;
@@ -50,7 +54,7 @@ class CreditApplicationListPersistenceTest {
 
     @Test
     void firstPageHoldsDefaultSizeAndReportsTotals() throws Exception {
-        mockMvc.perform(get(BASE_PATH))
+        mockMvc.perform(get(BASE_PATH).with(user(LOGIN).roles(ROLE)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(DEFAULT_SIZE))
                 .andExpect(jsonPath("$.page").value(0))
@@ -61,7 +65,7 @@ class CreditApplicationListPersistenceTest {
 
     @Test
     void secondPageHoldsTheRemainingApplications() throws Exception {
-        mockMvc.perform(get(BASE_PATH).param("page", "1"))
+        mockMvc.perform(get(BASE_PATH).with(user(LOGIN).roles(ROLE)).param("page", "1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(TOTAL - DEFAULT_SIZE))
                 .andExpect(jsonPath("$.page").value(1))
@@ -70,27 +74,27 @@ class CreditApplicationListPersistenceTest {
 
     @Test
     void defaultSortIsNewestFirst() throws Exception {
-        mockMvc.perform(get(BASE_PATH))
+        mockMvc.perform(get(BASE_PATH).with(user(LOGIN).roles(ROLE)))
                 .andExpect(jsonPath("$.content[0].createdAt")
                         .value(FIRST_CREATED_AT.plusSeconds(TOTAL - 1).toString()));
     }
 
     @Test
     void statusFilterCountsOnlyMatchingApplications() throws Exception {
-        mockMvc.perform(get(BASE_PATH).param("status", "APPROVED"))
+        mockMvc.perform(get(BASE_PATH).with(user(LOGIN).roles(ROLE)).param("status", "APPROVED"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(APPROVED_COUNT))
                 .andExpect(jsonPath("$.totalElements").value(APPROVED_COUNT))
                 .andExpect(jsonPath("$.totalPages").value(1))
                 .andExpect(jsonPath("$.content[0].status").value("APPROVED"));
 
-        mockMvc.perform(get(BASE_PATH).param("status", "SUBMITTED"))
+        mockMvc.perform(get(BASE_PATH).with(user(LOGIN).roles(ROLE)).param("status", "SUBMITTED"))
                 .andExpect(jsonPath("$.totalElements").value(TOTAL - APPROVED_COUNT));
     }
 
     @Test
     void sortByAmountAscendingStartsWithTheLowestAmount() throws Exception {
-        mockMvc.perform(get(BASE_PATH).param("sort", "amount,asc"))
+        mockMvc.perform(get(BASE_PATH).with(user(LOGIN).roles(ROLE)).param("sort", "amount,asc"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].amount").value(LOWEST_AMOUNT.doubleValue()))
                 .andExpect(jsonPath("$.content[1].amount").value(11000.0))
@@ -99,13 +103,13 @@ class CreditApplicationListPersistenceTest {
 
     @Test
     void sortByAmountDescendingStartsWithTheHighestAmount() throws Exception {
-        mockMvc.perform(get(BASE_PATH).param("sort", "amount,desc"))
+        mockMvc.perform(get(BASE_PATH).with(user(LOGIN).roles(ROLE)).param("sort", "amount,desc"))
                 .andExpect(jsonPath("$.content[0].amount").value(HIGHEST_AMOUNT.doubleValue()));
     }
 
     @Test
     void sizeAboveMaximumReturns400() throws Exception {
-        mockMvc.perform(get(BASE_PATH).param("size", "101"))
+        mockMvc.perform(get(BASE_PATH).with(user(LOGIN).roles(ROLE)).param("size", "101"))
                 .andExpect(status().isBadRequest());
     }
 
@@ -117,6 +121,6 @@ class CreditApplicationListPersistenceTest {
                 .setScale(2);
         return new CreditApplication(
                 UUID.randomUUID(), "Company " + index, "1234567890", amount, CreditCurrency.PLN, 12,
-                applicationStatus, FIRST_CREATED_AT.plusSeconds(index), null, null, 0);
+                applicationStatus, FIRST_CREATED_AT.plusSeconds(index), CREATED_BY, null, null, 0);
     }
 }

@@ -1,5 +1,6 @@
 package pl.dchmiela.corporatecredit.ops;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -18,6 +19,8 @@ import pl.dchmiela.corporatecredit.PostgresContainerConfiguration;
 @ActiveProfiles("prod")
 class ProdProfileApiDocsTest {
 
+    private static final String LOGIN = "analyst";
+    private static final String ROLE = "ANALYST";
     private static final String API_DOCS_PATH = "/v3/api-docs";
     private static final String SWAGGER_UI_PATH = "/swagger-ui/index.html";
     private static final String LIVENESS_PATH = "/actuator/health/liveness";
@@ -27,12 +30,12 @@ class ProdProfileApiDocsTest {
 
     @Test
     void apiDocsAreNotAvailable() throws Exception {
-        mockMvc.perform(get(API_DOCS_PATH)).andExpect(status().isNotFound());
+        mockMvc.perform(get(API_DOCS_PATH).with(user(LOGIN).roles(ROLE))).andExpect(status().isNotFound());
     }
 
     @Test
     void swaggerUiIsNotAvailable() throws Exception {
-        mockMvc.perform(get(SWAGGER_UI_PATH)).andExpect(status().isNotFound());
+        mockMvc.perform(get(SWAGGER_UI_PATH).with(user(LOGIN).roles(ROLE))).andExpect(status().isNotFound());
     }
 
     @Test

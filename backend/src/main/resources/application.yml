@@ -46,3 +46,15 @@ credit:
       delay: 200ms
       multiplier: 2
     concurrency-limit: 5
+  security:
+    # demo accounts only, passwords are BCrypt hashes (see README for the logins)
+    users:
+      - username: analyst
+        password: "$2a$10$I.MDj5FMtHAJmrnwloOBbeLxUt5TflWsrM./Mu98hNDiwWdxrSvqi"
+        roles: [ANALYST]
+      - username: approver
+        password: "$2a$10$cUCHGif9kOYuUoGTN/KHRuGlfYwRMBa.eGYKiGPhm/tOkl8c0fDXi"
+        roles: [APPROVER]
+      - username: senior
+        password: "$2a$10$jmqFr0GxiAdsZ5L6TM8SOe31rqumxO8ecGWvs42008Xmtl6yG0Upa"
+        roles: [ANALYST, APPROVER]
