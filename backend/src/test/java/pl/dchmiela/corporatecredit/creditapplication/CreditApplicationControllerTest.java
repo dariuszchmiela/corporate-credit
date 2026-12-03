@@ -31,6 +31,8 @@ class CreditApplicationControllerTest {
             {"companyName":"  ","taxId":"123","currency":"PLN","termMonths":36}""";
     private static final String UNKNOWN_CURRENCY_BODY = """
             {"companyName":"Acme","taxId":"1234567890","amount":250000,"currency":"USD","termMonths":36}""";
+    private static final String THREE_DECIMALS_BODY = """
+            {"companyName":"Acme","taxId":"1234567890","amount":250000.123,"currency":"PLN","termMonths":36}""";
     private static final String LIMIT_MESSAGE = "must be between 10000 and 5000000";
 
     @Autowired
@@ -61,6 +63,14 @@ class CreditApplicationControllerTest {
                 .andExpect(jsonPath("$.errors[?(@.field=='companyName')]").exists())
                 .andExpect(jsonPath("$.errors[?(@.field=='taxId')]").exists())
                 .andExpect(jsonPath("$.errors[?(@.field=='amount')]").exists());
+    }
+
+    @Test
+    void createReturns400ForAmountWithThreeDecimalPlaces() throws Exception {
+        mockMvc.perform(post(BASE_PATH).contentType(MediaType.APPLICATION_JSON).content(THREE_DECIMALS_BODY))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.length()").value(1))
+                .andExpect(jsonPath("$.errors[0].field").value("amount"));
     }
 
     @Test
@@ -103,6 +113,6 @@ class CreditApplicationControllerTest {
     private CreditApplication storedApplication() {
         return new CreditApplication(
                 APPLICATION_ID, "Acme", "1234567890", new BigDecimal("250000"),
-                Currency.PLN, 36, ApplicationStatus.SUBMITTED, CREATED_AT);
+                CreditCurrency.PLN, 36, ApplicationStatus.SUBMITTED, CREATED_AT);
     }
 }

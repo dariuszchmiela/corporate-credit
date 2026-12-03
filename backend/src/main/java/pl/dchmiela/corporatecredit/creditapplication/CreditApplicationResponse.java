@@ -9,7 +9,7 @@ public record CreditApplicationResponse(
         String companyName,
         String taxId,
         BigDecimal amount,
-        Currency currency,
+        CreditCurrency currency,
         int termMonths,
         ApplicationStatus status,
         Instant createdAt) {
