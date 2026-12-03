@@ -1,6 +1,6 @@
 package pl.dchmiela.corporatecredit.creditapplication;
 
-public enum Currency {
+public enum CreditCurrency {
     PLN,
     EUR
 }

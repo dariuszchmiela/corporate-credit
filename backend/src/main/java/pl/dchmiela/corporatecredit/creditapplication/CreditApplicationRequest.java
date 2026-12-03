@@ -1,5 +1,6 @@
 package pl.dchmiela.corporatecredit.creditapplication;
 
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -16,15 +17,19 @@ public record CreditApplicationRequest(
         String taxId,
 
         @NotNull
+        @Digits(integer = CreditApplicationRequest.AMOUNT_INTEGER_DIGITS,
+                fraction = CreditApplicationRequest.AMOUNT_FRACTION_DIGITS)
         BigDecimal amount,
 
         @NotNull
-        Currency currency,
+        CreditCurrency currency,
 
         @NotNull
         Integer termMonths) {
 
     public static final int COMPANY_NAME_MAX_LENGTH = 200;
     public static final String TAX_ID_REGEX = "\\d{10}";
+    public static final int AMOUNT_INTEGER_DIGITS = 12;
+    public static final int AMOUNT_FRACTION_DIGITS = 2;
     public static final String TAX_ID_MESSAGE = "must be exactly 10 digits";
 }

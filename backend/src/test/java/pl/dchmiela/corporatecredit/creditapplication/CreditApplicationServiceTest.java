@@ -86,6 +86,6 @@ class CreditApplicationServiceTest {
     }
 
     private CreditApplicationRequest request(BigDecimal amount, int termMonths) {
-        return new CreditApplicationRequest(COMPANY_NAME, TAX_ID, amount, Currency.PLN, termMonths);
+        return new CreditApplicationRequest(COMPANY_NAME, TAX_ID, amount, CreditCurrency.PLN, termMonths);
     }
 }
