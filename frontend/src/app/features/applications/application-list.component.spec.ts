@@ -62,7 +62,7 @@ describe('ApplicationListComponent', () => {
       ),
     );
     TestBed.configureTestingModule({
-      providers: [provideRouter([{ path: 'applications', component: ApplicationListComponent }]), { provide: CreditApplicationApi, useValue: { list: listSpy } }],
+      providers: [provideRouter([{ path: 'applications', component: ApplicationListComponent }, { path: 'applications/:id', component: ApplicationListComponent }]), { provide: CreditApplicationApi, useValue: { list: listSpy } }],
     });
     router = TestBed.inject(Router);
   });
@@ -162,5 +162,22 @@ describe('ApplicationListComponent', () => {
 
     expect(element.querySelector('.loading')).toBeNull();
     expect(element.querySelectorAll('.application-row').length).toBe(1);
+  });
+
+  it('navigates to the details when a row is clicked', async () => {
+    const { harness, element } = await open();
+
+    element.querySelector<HTMLElement>('.application-row')?.click();
+    await settle(harness);
+
+    expect(router.url).toBe('/applications/11111111-1111-1111-1111-111111111111');
+  });
+
+  it('links to the new application form', async () => {
+    const { element } = await open();
+
+    const link = element.querySelector<HTMLAnchorElement>('.new-application');
+
+    expect(link?.getAttribute('href')).toBe('/applications/new');
   });
 });

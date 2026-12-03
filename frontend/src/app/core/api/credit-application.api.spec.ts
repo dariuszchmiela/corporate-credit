@@ -53,4 +53,50 @@ describe('CreditApplicationApi', () => {
 
     expect(result?.totalElements).toBe(7);
   });
+
+  describe('single application', () => {
+    const ID = '11111111-1111-1111-1111-111111111111';
+    const created: CreditApplicationResponse = {
+      id: ID,
+      companyName: 'Acme',
+      taxId: '1234567890',
+      amount: 100,
+      currency: 'PLN',
+      termMonths: 12,
+      status: 'SUBMITTED',
+      createdAt: '2026-01-15T10:00:00Z',
+      decidedAt: null,
+      decisionReason: null,
+    };
+
+    it('gets an application by id', () => {
+      let result: CreditApplicationResponse | undefined;
+      api.get(ID).subscribe((application) => (result = application));
+
+      const request = http.expectOne(`${CREDIT_APPLICATIONS_URL}/${ID}`);
+      expect(request.request.method).toBe('GET');
+      request.flush(created);
+      expect(result).toEqual(created);
+    });
+
+    it('posts a new application', () => {
+      const body = { companyName: 'Acme', taxId: '1234567890', amount: 100, currency: 'PLN' as const, termMonths: 12 };
+      api.create(body).subscribe();
+
+      const request = http.expectOne(CREDIT_APPLICATIONS_URL);
+      expect(request.request.method).toBe('POST');
+      expect(request.request.body).toEqual(body);
+      request.flush(created);
+    });
+
+    it('posts a decision to the decision endpoint', () => {
+      const body = { decision: 'REJECT' as const, reason: 'Too risky' };
+      api.decide(ID, body).subscribe();
+
+      const request = http.expectOne(`${CREDIT_APPLICATIONS_URL}/${ID}/decision`);
+      expect(request.request.method).toBe('POST');
+      expect(request.request.body).toEqual(body);
+      request.flush(created);
+    });
+  });
 });

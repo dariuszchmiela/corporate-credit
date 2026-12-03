@@ -2,6 +2,8 @@ export type ApplicationStatus = 'SUBMITTED' | 'APPROVED' | 'REJECTED';
 
 export type CreditCurrency = 'PLN' | 'EUR';
 
+export type Decision = 'APPROVE' | 'REJECT';
+
 export type SortField = 'createdAt' | 'amount';
 
 export type SortDirection = 'asc' | 'desc';
@@ -47,4 +49,17 @@ export interface CreditApplicationListQuery {
   size: number;
   sortField: SortField;
   sortDirection: SortDirection;
+}
+
+export interface CreditApplicationRequest {
+  companyName: string;
+  taxId: string;
+  amount: number;
+  currency: CreditCurrency;
+  termMonths: number;
+}
+
+export interface DecisionRequest {
+  decision: Decision;
+  reason: string | null;
 }

@@ -4,7 +4,9 @@ import { Observable } from 'rxjs';
 
 import {
   CreditApplicationListQuery,
+  CreditApplicationRequest,
   CreditApplicationResponse,
+  DecisionRequest,
   PageResponse,
 } from './credit-application.models';
 
@@ -18,6 +20,18 @@ export class CreditApplicationApi {
     return this.http.get<PageResponse<CreditApplicationResponse>>(CREDIT_APPLICATIONS_URL, {
       params: this.toParams(query),
     });
+  }
+
+  get(id: string): Observable<CreditApplicationResponse> {
+    return this.http.get<CreditApplicationResponse>(`${CREDIT_APPLICATIONS_URL}/${id}`);
+  }
+
+  create(request: CreditApplicationRequest): Observable<CreditApplicationResponse> {
+    return this.http.post<CreditApplicationResponse>(CREDIT_APPLICATIONS_URL, request);
+  }
+
+  decide(id: string, request: DecisionRequest): Observable<CreditApplicationResponse> {
+    return this.http.post<CreditApplicationResponse>(`${CREDIT_APPLICATIONS_URL}/${id}/decision`, request);
   }
 
   private toParams(query: CreditApplicationListQuery): HttpParams {

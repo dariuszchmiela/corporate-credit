@@ -1,0 +1,45 @@
+<a routerLink="/applications" class="back">Back to list</a>
+
+<p *ngIf="actionError" class="error action-error" role="alert">{{ actionError }}</p>
+
+<ng-container *ngIf="viewModel$ | async as vm">
+  <p *ngIf="vm.loading && !vm.application" class="loading" role="status">Loading...</p>
+
+  <p *ngIf="vm.error" class="error" role="alert">{{ vm.error }}</p>
+
+  <ng-container *ngIf="vm.application as application">
+    <h1>{{ application.companyName }}</h1>
+
+    <dl class="details">
+      <dt>Tax ID</dt>
+      <dd class="tax-id">{{ application.taxId }}</dd>
+      <dt>Amount</dt>
+      <dd class="amount">{{ application.amount | currency: application.currency : 'code' }}</dd>
+      <dt>Term (months)</dt>
+      <dd class="term">{{ application.termMonths }}</dd>
+      <dt>Status</dt>
+      <dd class="status">{{ application.status }}</dd>
+      <dt>Created</dt>
+      <dd class="created">{{ application.createdAt | date: 'yyyy-MM-dd HH:mm' }}</dd>
+      <ng-container *ngIf="application.decidedAt">
+        <dt>Decided</dt>
+        <dd class="decided">{{ application.decidedAt | date: 'yyyy-MM-dd HH:mm' }}</dd>
+      </ng-container>
+      <ng-container *ngIf="application.decisionReason">
+        <dt>Reason</dt>
+        <dd class="decision-reason">{{ application.decisionReason }}</dd>
+      </ng-container>
+    </dl>
+
+    <form *ngIf="application.status === 'SUBMITTED'" class="decision-panel" [formGroup]="form" (ngSubmit)="reject(application)">
+      <h2>Decision</h2>
+      <label for="reason">Reason (required to reject)</label>
+      <textarea id="reason" rows="3" formControlName="reason"></textarea>
+      <p class="error" *ngIf="reasonError() as message" data-error="reason">{{ message }}</p>
+      <div class="actions">
+        <button type="button" class="approve" [disabled]="!canApprove()" (click)="approve(application)">Approve</button>
+        <button type="submit" class="reject" [disabled]="!canReject()">Reject</button>
+      </div>
+    </form>
+  </ng-container>
+</ng-container>

@@ -1,0 +1,41 @@
+<h1>New credit application</h1>
+
+<p *ngIf="formError" class="error form-error" role="alert">{{ formError }}</p>
+
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <div class="field">
+    <label for="companyName">Company name</label>
+    <input id="companyName" type="text" formControlName="companyName" />
+    <p class="error" *ngIf="error('companyName', companyNameMessages) as message" data-error="companyName">{{ message }}</p>
+  </div>
+
+  <div class="field">
+    <label for="taxId">Tax ID</label>
+    <input id="taxId" type="text" inputmode="numeric" formControlName="taxId" />
+    <p class="error" *ngIf="error('taxId', taxIdMessages) as message" data-error="taxId">{{ message }}</p>
+  </div>
+
+  <div class="field">
+    <label for="amount">Amount</label>
+    <input id="amount" type="number" step="0.01" formControlName="amount" />
+    <p class="error" *ngIf="error('amount', amountMessages) as message" data-error="amount">{{ message }}</p>
+  </div>
+
+  <div class="field">
+    <label for="currency">Currency</label>
+    <select id="currency" formControlName="currency">
+      <option *ngFor="let currency of currencies" [value]="currency">{{ currency }}</option>
+    </select>
+  </div>
+
+  <div class="field">
+    <label for="termMonths">Term (months)</label>
+    <input id="termMonths" type="number" step="1" formControlName="termMonths" />
+    <p class="error" *ngIf="error('termMonths', termMessages) as message" data-error="termMonths">{{ message }}</p>
+  </div>
+
+  <div class="actions">
+    <button type="submit" class="submit" [disabled]="submitting">{{ submitting ? 'Submitting...' : 'Submit' }}</button>
+    <a routerLink="/applications">Cancel</a>
+  </div>
+</form>

@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable, catchError, map, of, startWith, switchMap, tap } from 'rxjs';
 
 import { CreditApplicationApi } from '../../core/api/credit-application.api';
@@ -27,7 +27,7 @@ interface ListViewModel {
 @Component({
   selector: 'app-application-list',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './application-list.component.html',
   styleUrls: ['./application-list.component.scss'],
@@ -71,6 +71,10 @@ export class ApplicationListComponent {
       return 'none';
     }
     return query.sortDirection === 'asc' ? 'ascending' : 'descending';
+  }
+
+  open(id: string): void {
+    this.router.navigate(['/applications', id]);
   }
 
   trackById(_index: number, application: CreditApplicationResponse): string {

@@ -1,4 +1,7 @@
-<h1>Credit applications</h1>
+<div class="heading">
+  <h1>Credit applications</h1>
+  <a class="new-application" routerLink="/applications/new">New application</a>
+</div>
 
 <div class="toolbar">
   <label for="status-filter">Status</label>
@@ -30,7 +33,7 @@
         </tr>
       </thead>
       <tbody>
-        <tr *ngFor="let application of page.content; trackBy: trackById" class="application-row">
+        <tr *ngFor="let application of page.content; trackBy: trackById" class="application-row" tabindex="0" (click)="open(application.id)" (keydown.enter)="open(application.id)">
           <td>{{ application.companyName }}</td>
           <td>{{ application.taxId }}</td>
           <td class="amount">{{ application.amount | currency: application.currency : 'code' }}</td>

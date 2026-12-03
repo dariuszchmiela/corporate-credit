@@ -8,6 +8,16 @@ const routes: Routes = [
     loadComponent: () =>
       import('./features/applications/application-list.component').then((module) => module.ApplicationListComponent),
   },
+  {
+    path: 'applications/new',
+    loadComponent: () =>
+      import('./features/applications/application-create.component').then((module) => module.ApplicationCreateComponent),
+  },
+  {
+    path: 'applications/:id',
+    loadComponent: () =>
+      import('./features/applications/application-details.component').then((module) => module.ApplicationDetailsComponent),
+  },
 ];
 
 @NgModule({

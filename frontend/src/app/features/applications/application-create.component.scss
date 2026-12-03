@@ -1,0 +1,21 @@
+:host {
+  display: block;
+  max-width: 28rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 1rem;
+}
+
+.actions {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+
+.error {
+  color: #b00020;
+  margin: 0.25rem 0 0;
+}
