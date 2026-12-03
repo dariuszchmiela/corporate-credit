@@ -16,6 +16,9 @@ credit:
     max-amount: 5000000
     min-term-months: 1
     max-term-months: 120
+    page:
+      default-size: 20
+      max-size: 100
   vat-registry:
     enabled: true
     base-url: https://wykazpodatnikowvat.mf.gov.pl/api

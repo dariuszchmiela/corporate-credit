@@ -1,5 +1,6 @@
 package pl.dchmiela.corporatecredit.creditapplication;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import java.math.BigDecimal;
@@ -12,5 +13,9 @@ public record CreditApplicationProperties(
         @NotNull BigDecimal minAmount,
         @NotNull BigDecimal maxAmount,
         @Positive int minTermMonths,
-        @Positive int maxTermMonths) {
+        @Positive int maxTermMonths,
+        @NotNull @Valid PageSettings page) {
+
+    public record PageSettings(@Positive int defaultSize, @Positive int maxSize) {
+    }
 }

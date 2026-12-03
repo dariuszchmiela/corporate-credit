@@ -14,6 +14,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -33,13 +34,16 @@ class CreditApplicationServiceTest {
     private static final String TAX_ID = "1234567890";
     private static final BigDecimal VALID_AMOUNT = new BigDecimal("250000");
     private static final int VALID_TERM = 36;
+    private static final int DEFAULT_PAGE_SIZE = 20;
+    private static final int MAX_PAGE_SIZE = 100;
     private static final String REASON = "Insufficient collateral";
 
     private final StubRepository repository = new StubRepository();
     private final VatRegistryVerifier vatRegistryVerifier = mock(VatRegistryVerifier.class);
     private final CreditApplicationService service = new CreditApplicationService(
             repository,
-            new CreditApplicationProperties(MIN_AMOUNT, MAX_AMOUNT, MIN_TERM, MAX_TERM),
+            new CreditApplicationProperties(MIN_AMOUNT, MAX_AMOUNT, MIN_TERM, MAX_TERM,
+                    new CreditApplicationProperties.PageSettings(DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE)),
             Clock.fixed(NOW, ZoneOffset.UTC),
             vatRegistryVerifier);
 
@@ -173,6 +177,53 @@ class CreditApplicationServiceTest {
         verify(vatRegistryVerifier, never()).verify(any());
     }
 
+    @Test
+    void listUsesDefaultPageSizeAndNewestFirstSort() {
+        service.list(new CreditApplicationListRequest(null, null, null, null));
+
+        assertThat(repository.lastQuery).isEqualTo(new CreditApplicationQuery(
+                null, 0, DEFAULT_PAGE_SIZE, new ApplicationSort(SortField.CREATED_AT, SortDirection.DESC)));
+    }
+
+    @Test
+    void listPassesStatusPageSizeAndSortToRepository() {
+        service.list(new CreditApplicationListRequest(ApplicationStatus.APPROVED, 2, MAX_PAGE_SIZE, "amount,asc"));
+
+        assertThat(repository.lastQuery).isEqualTo(new CreditApplicationQuery(
+                ApplicationStatus.APPROVED, 2, MAX_PAGE_SIZE, new ApplicationSort(SortField.AMOUNT, SortDirection.ASC)));
+    }
+
+    @Test
+    void listSortDirectionDefaultsToAscendingAndIsCaseInsensitive() {
+        service.list(new CreditApplicationListRequest(null, null, null, "amount"));
+        assertThat(repository.lastQuery.sort().direction()).isEqualTo(SortDirection.ASC);
+
+        service.list(new CreditApplicationListRequest(null, null, null, "createdAt,DESC"));
+        assertThat(repository.lastQuery.sort().direction()).isEqualTo(SortDirection.DESC);
+    }
+
+    @Test
+    void listRejectsSizeAboveMaximumNegativePageAndUnknownSortTogether() {
+        assertThatThrownBy(() -> service.list(
+                new CreditApplicationListRequest(null, -1, MAX_PAGE_SIZE + 1, "companyName,asc")))
+                .isInstanceOfSatisfying(InvalidListQueryException.class, exception ->
+                        assertThat(exception.getViolations())
+                                .extracting(FieldViolation::field)
+                                .containsExactly(
+                                        CreditApplicationService.PAGE_FIELD,
+                                        CreditApplicationService.SIZE_FIELD,
+                                        CreditApplicationService.SORT_FIELD));
+    }
+
+    @Test
+    void listRejectsZeroSizeAndBadSortDirection() {
+        assertThatThrownBy(() -> service.list(new CreditApplicationListRequest(null, null, 0, "amount,up")))
+                .isInstanceOfSatisfying(InvalidListQueryException.class, exception ->
+                        assertThat(exception.getViolations())
+                                .extracting(FieldViolation::field)
+                                .containsExactly(CreditApplicationService.SIZE_FIELD, CreditApplicationService.SORT_FIELD));
+    }
+
     private CreditApplicationRequest request(BigDecimal amount, int termMonths) {
         return new CreditApplicationRequest(COMPANY_NAME, TAX_ID, amount, CreditCurrency.PLN, termMonths);
     }
@@ -180,6 +231,7 @@ class CreditApplicationServiceTest {
     private static class StubRepository implements CreditApplicationRepository {
 
         private final Map<UUID, CreditApplication> storage = new HashMap<>();
+        private CreditApplicationQuery lastQuery;
 
         @Override
         public CreditApplication save(CreditApplication application) {
@@ -190,6 +242,12 @@ class CreditApplicationServiceTest {
         @Override
         public Optional<CreditApplication> findById(UUID id) {
             return Optional.ofNullable(storage.get(id));
+        }
+
+        @Override
+        public PageResult<CreditApplication> search(CreditApplicationQuery query) {
+            lastQuery = query;
+            return new PageResult<>(List.of(), query.page(), query.size(), 0);
         }
     }
 }

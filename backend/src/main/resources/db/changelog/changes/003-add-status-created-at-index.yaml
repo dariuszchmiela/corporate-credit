@@ -1,0 +1,13 @@
+databaseChangeLog:
+  - changeSet:
+      id: 003
+      author: dchmiela
+      changes:
+        - createIndex:
+            tableName: credit_application
+            indexName: idx_credit_application_status_created_at
+            columns:
+              - column:
+                  name: status
+              - column:
+                  name: created_at

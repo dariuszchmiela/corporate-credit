@@ -15,6 +15,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 import pl.dchmiela.corporatecredit.creditapplication.CreditApplicationLimitException;
 import pl.dchmiela.corporatecredit.creditapplication.CreditApplicationNotFoundException;
 import pl.dchmiela.corporatecredit.creditapplication.FieldViolation;
+import pl.dchmiela.corporatecredit.creditapplication.InvalidListQueryException;
 import pl.dchmiela.corporatecredit.creditapplication.InvalidStatusTransitionException;
 import pl.dchmiela.corporatecredit.vatregistry.VatRegistryUnavailableException;
 import pl.dchmiela.corporatecredit.vatregistry.VatVerificationException;
@@ -40,6 +41,11 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(CreditApplicationLimitException.class)
     public ProblemDetail handleLimitViolation(CreditApplicationLimitException exception) {
+        return validationProblem(exception.getViolations());
+    }
+
+    @ExceptionHandler(InvalidListQueryException.class)
+    public ProblemDetail handleInvalidListQuery(InvalidListQueryException exception) {
         return validationProblem(exception.getViolations());
     }
 
