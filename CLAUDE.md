@@ -44,3 +44,10 @@
 - HTTP services live in `core/api`.
 - Tests with Jasmine and Karma.
 - Before commit: `npm test -- --watch=false --browsers=ChromeHeadless` and `npm run build` in `frontend` must be green.
+
+## Docs
+- Documentation lives in `docs/`, start from `README.md`.
+- Every behavior change updates the matching file in `docs/` in the same commit.
+- A new technical decision is a new ADR in `docs/adr/` (Context, Decision, Consequences, Alternatives).
+- An API change also regenerates `docs/api/openapi.yaml`: `cd backend && ./mvnw test -Dtest=OpenApiSnapshotTest -Dopenapi.update=true`. The test fails when the file is stale.
+- Write only what the code, configuration or tests confirm. Mark the rest `TODO: verify`.

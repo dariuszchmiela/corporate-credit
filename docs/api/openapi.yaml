@@ -1,0 +1,313 @@
+openapi: 3.1.0
+info:
+  title: Corporate Credit API
+  description: "Credit applications for companies, with VAT white list verification\
+    \ and credit decisions"
+  version: 1.0.0
+servers:
+- url: http://localhost
+  description: Generated server url
+paths:
+  /api/v1/credit-applications:
+    get:
+      tags:
+      - Credit applications
+      summary: List credit applications
+      description: "Paginated list with an optional status filter, sortable by createdAt\
+        \ or amount"
+      operationId: list
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - SUBMITTED
+          - APPROVED
+          - REJECTED
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Page of applications
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PageResponseCreditApplicationResponse"
+        "400":
+          description: "Invalid status, page, size or sort"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+    post:
+      tags:
+      - Credit applications
+      summary: Submit a credit application
+      description: "Validates the request and limits, verifies the company in the\
+        \ VAT white list and stores the application"
+      operationId: create
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreditApplicationRequest"
+        required: true
+      responses:
+        "201":
+          description: "Application created, Location header points to it"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CreditApplicationResponse"
+        "400":
+          description: Invalid request or amount and term outside the configured limits
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "422":
+          description: Company is missing in the VAT white list or is not an active
+            VAT payer
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "503":
+          description: "VAT white list is not available, the application is not stored"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+  /api/v1/credit-applications/{id}/decision:
+    post:
+      tags:
+      - Credit applications
+      summary: Approve or reject a credit application
+      description: Only an application in status SUBMITTED can be decided; a rejection
+        requires a reason
+      operationId: decide
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DecisionRequest"
+        required: true
+      responses:
+        "200":
+          description: The decided application
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CreditApplicationResponse"
+        "400":
+          description: Invalid decision or missing reason for a rejection
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "404":
+          description: Application not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "403":
+          description: The decision maker created the application (four eyes rule)
+            or lacks the APPROVER role
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "409":
+          description: Application was already decided or modified concurrently
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+  /api/v1/me:
+    get:
+      tags:
+      - Current user
+      summary: Login and roles of the authenticated user
+      operationId: me
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CurrentUserResponse"
+  /api/v1/credit-applications/{id}:
+    get:
+      tags:
+      - Credit applications
+      summary: Get a credit application
+      operationId: get
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: The application
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CreditApplicationResponse"
+        "404":
+          description: Application not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+components:
+  schemas:
+    CreditApplicationRequest:
+      type: object
+      properties:
+        companyName:
+          type: string
+          maxLength: 200
+          minLength: 0
+        taxId:
+          type: string
+          minLength: 1
+          pattern: "\\d{10}"
+        amount:
+          type: number
+        currency:
+          type: string
+          enum:
+          - PLN
+          - EUR
+        termMonths:
+          type: integer
+          format: int32
+      required:
+      - amount
+      - companyName
+      - currency
+      - taxId
+      - termMonths
+    ProblemDetail:
+      type: object
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri
+        properties:
+          type: object
+          additionalProperties: {}
+    CreditApplicationResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        companyName:
+          type: string
+        taxId:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
+          enum:
+          - PLN
+          - EUR
+        termMonths:
+          type: integer
+          format: int32
+        status:
+          type: string
+          enum:
+          - SUBMITTED
+          - APPROVED
+          - REJECTED
+        createdAt:
+          type: string
+          format: date-time
+        decidedAt:
+          type: string
+          format: date-time
+        decisionReason:
+          type: string
+    DecisionRequest:
+      type: object
+      properties:
+        decision:
+          type: string
+          enum:
+          - APPROVE
+          - REJECT
+        reason:
+          type: string
+          maxLength: 500
+          minLength: 0
+      required:
+      - decision
+    CurrentUserResponse:
+      type: object
+      properties:
+        username:
+          type: string
+        roles:
+          type: array
+          items:
+            type: string
+    PageResponseCreditApplicationResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/CreditApplicationResponse"
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
