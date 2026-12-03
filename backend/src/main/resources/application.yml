@@ -1,6 +1,14 @@
 spring:
   application:
     name: corporate-credit
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:corporate_credit}
+    username: ${DB_USER:corporate_credit}
+    password: ${DB_PASSWORD:corporate_credit}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
 
 credit:
   application:

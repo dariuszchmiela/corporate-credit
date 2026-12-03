@@ -2,6 +2,7 @@ package pl.dchmiela.corporatecredit.creditapplication;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -15,6 +16,7 @@ public class CreditApplicationService {
     static final String AMOUNT_FIELD = "amount";
     static final String TERM_MONTHS_FIELD = "termMonths";
     static final String LIMIT_MESSAGE_FORMAT = "must be between %s and %s";
+    static final ChronoUnit CREATED_AT_PRECISION = ChronoUnit.MICROS;
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CreditApplicationService.class);
 
@@ -84,6 +86,6 @@ public class CreditApplicationService {
                 request.currency(),
                 request.termMonths(),
                 ApplicationStatus.SUBMITTED,
-                Instant.now(clock));
+                Instant.now(clock).truncatedTo(CREATED_AT_PRECISION));
     }
 }

@@ -7,6 +7,9 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -23,7 +26,7 @@ class CreditApplicationServiceTest {
     private static final int VALID_TERM = 36;
 
     private final CreditApplicationService service = new CreditApplicationService(
-            new InMemoryCreditApplicationRepository(),
+            new StubRepository(),
             new CreditApplicationProperties(MIN_AMOUNT, MAX_AMOUNT, MIN_TERM, MAX_TERM),
             Clock.fixed(NOW, ZoneOffset.UTC));
 
@@ -87,5 +90,21 @@ class CreditApplicationServiceTest {
 
     private CreditApplicationRequest request(BigDecimal amount, int termMonths) {
         return new CreditApplicationRequest(COMPANY_NAME, TAX_ID, amount, CreditCurrency.PLN, termMonths);
+    }
+
+    private static class StubRepository implements CreditApplicationRepository {
+
+        private final Map<UUID, CreditApplication> storage = new HashMap<>();
+
+        @Override
+        public CreditApplication save(CreditApplication application) {
+            storage.put(application.id(), application);
+            return application;
+        }
+
+        @Override
+        public Optional<CreditApplication> findById(UUID id) {
+            return Optional.ofNullable(storage.get(id));
+        }
     }
 }
