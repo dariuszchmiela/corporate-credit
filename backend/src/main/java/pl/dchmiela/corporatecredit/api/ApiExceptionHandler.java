@@ -1,6 +1,7 @@
 package pl.dchmiela.corporatecredit.api;
 
 import java.util.List;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -14,12 +15,14 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 import pl.dchmiela.corporatecredit.creditapplication.CreditApplicationLimitException;
 import pl.dchmiela.corporatecredit.creditapplication.CreditApplicationNotFoundException;
 import pl.dchmiela.corporatecredit.creditapplication.FieldViolation;
+import pl.dchmiela.corporatecredit.creditapplication.InvalidStatusTransitionException;
 
 @RestControllerAdvice
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     static final String ERRORS_PROPERTY = "errors";
     static final String VALIDATION_DETAIL = "Request validation failed";
+    static final String CONCURRENT_MODIFICATION_DETAIL = "Credit application was modified concurrently, retry";
 
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(
@@ -41,6 +44,16 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(CreditApplicationNotFoundException.class)
     public ProblemDetail handleNotFound(CreditApplicationNotFoundException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
+    }
+
+    @ExceptionHandler(InvalidStatusTransitionException.class)
+    public ProblemDetail handleInvalidTransition(InvalidStatusTransitionException exception) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
+    }
+
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ProblemDetail handleConcurrentModification() {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, CONCURRENT_MODIFICATION_DETAIL);
     }
 
     private ProblemDetail validationProblem(List<FieldViolation> violations) {

@@ -14,7 +14,10 @@ public class CreditApplicationMapper {
                 application.currency(),
                 application.termMonths(),
                 application.status(),
-                application.createdAt());
+                application.createdAt(),
+                application.decidedAt(),
+                application.decisionReason(),
+                application.version());
     }
 
     public CreditApplication toDomain(CreditApplicationEntity entity) {
@@ -26,6 +29,9 @@ public class CreditApplicationMapper {
                 entity.getCurrency(),
                 entity.getTermMonths(),
                 entity.getStatus(),
-                entity.getCreatedAt());
+                entity.getCreatedAt(),
+                entity.getDecidedAt(),
+                entity.getDecisionReason(),
+                entity.getVersion());
     }
 }

@@ -6,6 +6,7 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
@@ -40,6 +41,16 @@ public class CreditApplicationEntity {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
+    @Column(name = "decided_at")
+    private Instant decidedAt;
+
+    @Column(name = "decision_reason", length = 500)
+    private String decisionReason;
+
+    @Version
+    @Column(nullable = false)
+    private long version;
+
     protected CreditApplicationEntity() {
     }
 
@@ -51,7 +62,10 @@ public class CreditApplicationEntity {
             CreditCurrency currency,
             int termMonths,
             ApplicationStatus status,
-            Instant createdAt) {
+            Instant createdAt,
+            Instant decidedAt,
+            String decisionReason,
+            long version) {
         this.id = id;
         this.companyName = companyName;
         this.taxId = taxId;
@@ -60,6 +74,9 @@ public class CreditApplicationEntity {
         this.termMonths = termMonths;
         this.status = status;
         this.createdAt = createdAt;
+        this.decidedAt = decidedAt;
+        this.decisionReason = decisionReason;
+        this.version = version;
     }
 
     public UUID getId() {
@@ -92,5 +109,17 @@ public class CreditApplicationEntity {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public Instant getDecidedAt() {
+        return decidedAt;
+    }
+
+    public String getDecisionReason() {
+        return decisionReason;
+    }
+
+    public long getVersion() {
+        return version;
     }
 }

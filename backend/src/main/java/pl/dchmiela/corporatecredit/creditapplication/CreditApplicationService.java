@@ -16,7 +16,7 @@ public class CreditApplicationService {
     static final String AMOUNT_FIELD = "amount";
     static final String TERM_MONTHS_FIELD = "termMonths";
     static final String LIMIT_MESSAGE_FORMAT = "must be between %s and %s";
-    static final ChronoUnit CREATED_AT_PRECISION = ChronoUnit.MICROS;
+    static final ChronoUnit TIME_PRECISION = ChronoUnit.MICROS;
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CreditApplicationService.class);
 
@@ -37,6 +37,14 @@ public class CreditApplicationService {
         validateLimits(request);
         CreditApplication saved = repository.save(toApplication(request));
         LOGGER.info("Credit application {} submitted", saved.id());
+        return saved;
+    }
+
+    public CreditApplication decide(UUID id, DecisionRequest request) {
+        CreditApplication decided = get(id)
+                .decide(request.decision().targetStatus(), request.reason(), now());
+        CreditApplication saved = repository.save(decided);
+        LOGGER.info("Credit application {} decided as {}", saved.id(), saved.status());
         return saved;
     }
 
@@ -86,6 +94,13 @@ public class CreditApplicationService {
                 request.currency(),
                 request.termMonths(),
                 ApplicationStatus.SUBMITTED,
-                Instant.now(clock).truncatedTo(CREATED_AT_PRECISION));
+                now(),
+                null,
+                null,
+                0);
+    }
+
+    private Instant now() {
+        return Instant.now(clock).truncatedTo(TIME_PRECISION);
     }
 }

@@ -1,0 +1,20 @@
+databaseChangeLog:
+  - changeSet:
+      id: 002
+      author: dchmiela
+      changes:
+        - addColumn:
+            tableName: credit_application
+            columns:
+              - column:
+                  name: decided_at
+                  type: timestamp with time zone
+              - column:
+                  name: decision_reason
+                  type: varchar(500)
+              - column:
+                  name: version
+                  type: bigint
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false

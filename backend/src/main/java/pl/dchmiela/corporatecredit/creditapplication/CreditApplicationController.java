@@ -20,6 +20,7 @@ public class CreditApplicationController {
 
     static final String BASE_PATH = "/api/v1/credit-applications";
     private static final String ID_PATH = "/{id}";
+    private static final String DECISION_PATH = "/{id}/decision";
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CreditApplicationController.class);
 
@@ -40,6 +41,14 @@ public class CreditApplicationController {
     public CreditApplicationResponse get(@PathVariable UUID id) {
         LOGGER.info("Received credit application get request for {}", id);
         return CreditApplicationResponse.from(service.get(id));
+    }
+
+    @PostMapping(DECISION_PATH)
+    public CreditApplicationResponse decide(
+            @PathVariable UUID id,
+            @Valid @RequestBody DecisionRequest request) {
+        LOGGER.info("Received credit application decision request for {}", id);
+        return CreditApplicationResponse.from(service.decide(id, request));
     }
 
     private URI locationOf(UUID id) {

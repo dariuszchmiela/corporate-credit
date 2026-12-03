@@ -1,6 +1,7 @@
 package pl.dchmiela.corporatecredit.creditapplication;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -14,6 +15,7 @@ import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -33,6 +35,14 @@ class CreditApplicationControllerTest {
             {"companyName":"Acme","taxId":"1234567890","amount":250000,"currency":"USD","termMonths":36}""";
     private static final String THREE_DECIMALS_BODY = """
             {"companyName":"Acme","taxId":"1234567890","amount":250000.123,"currency":"PLN","termMonths":36}""";
+    private static final String DECISION_PATH = BASE_PATH + "/" + APPLICATION_ID + "/decision";
+    private static final Instant DECIDED_AT = Instant.parse("2026-01-16T09:30:00Z");
+    private static final String APPROVE_BODY = """
+            {"decision":"APPROVE"}""";
+    private static final String REJECT_WITH_REASON_BODY = """
+            {"decision":"REJECT","reason":"Insufficient collateral"}""";
+    private static final String REJECT_WITHOUT_REASON_BODY = """
+            {"decision":"REJECT"}""";
     private static final String LIMIT_MESSAGE = "must be between 10000 and 5000000";
 
     @Autowired
@@ -110,9 +120,75 @@ class CreditApplicationControllerTest {
                 .andExpect(jsonPath("$.status").value(404));
     }
 
+    @Test
+    void decideReturns200ForApproval() throws Exception {
+        when(service.decide(eq(APPLICATION_ID), any(DecisionRequest.class)))
+                .thenReturn(decidedApplication(ApplicationStatus.APPROVED, null));
+
+        mockMvc.perform(post(DECISION_PATH).contentType(MediaType.APPLICATION_JSON).content(APPROVE_BODY))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("APPROVED"))
+                .andExpect(jsonPath("$.decidedAt").value(DECIDED_AT.toString()));
+    }
+
+    @Test
+    void decideReturns200ForRejectionWithReason() throws Exception {
+        when(service.decide(eq(APPLICATION_ID), any(DecisionRequest.class)))
+                .thenReturn(decidedApplication(ApplicationStatus.REJECTED, "Insufficient collateral"));
+
+        mockMvc.perform(post(DECISION_PATH).contentType(MediaType.APPLICATION_JSON).content(REJECT_WITH_REASON_BODY))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("REJECTED"))
+                .andExpect(jsonPath("$.decisionReason").value("Insufficient collateral"));
+    }
+
+    @Test
+    void decideReturns400WithReasonFieldWhenRejectingWithoutReason() throws Exception {
+        mockMvc.perform(post(DECISION_PATH).contentType(MediaType.APPLICATION_JSON).content(REJECT_WITHOUT_REASON_BODY))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.length()").value(1))
+                .andExpect(jsonPath("$.errors[0].field").value("reason"));
+    }
+
+    @Test
+    void decideReturns404ForUnknownApplication() throws Exception {
+        when(service.decide(eq(APPLICATION_ID), any(DecisionRequest.class)))
+                .thenThrow(new CreditApplicationNotFoundException(APPLICATION_ID));
+
+        mockMvc.perform(post(DECISION_PATH).contentType(MediaType.APPLICATION_JSON).content(APPROVE_BODY))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404));
+    }
+
+    @Test
+    void decideReturns409WhenStatusDoesNotAllowTransition() throws Exception {
+        when(service.decide(eq(APPLICATION_ID), any(DecisionRequest.class)))
+                .thenThrow(new InvalidStatusTransitionException(ApplicationStatus.APPROVED, ApplicationStatus.REJECTED));
+
+        mockMvc.perform(post(DECISION_PATH).contentType(MediaType.APPLICATION_JSON).content(APPROVE_BODY))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409));
+    }
+
+    @Test
+    void decideReturns409OnOptimisticLockFailure() throws Exception {
+        when(service.decide(eq(APPLICATION_ID), any(DecisionRequest.class)))
+                .thenThrow(new OptimisticLockingFailureException("stale version"));
+
+        mockMvc.perform(post(DECISION_PATH).contentType(MediaType.APPLICATION_JSON).content(APPROVE_BODY))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409));
+    }
+
+    private CreditApplication decidedApplication(ApplicationStatus status, String reason) {
+        return new CreditApplication(
+                APPLICATION_ID, "Acme", "1234567890", new BigDecimal("250000"),
+                CreditCurrency.PLN, 36, status, CREATED_AT, DECIDED_AT, reason, 1);
+    }
+
     private CreditApplication storedApplication() {
         return new CreditApplication(
                 APPLICATION_ID, "Acme", "1234567890", new BigDecimal("250000"),
-                CreditCurrency.PLN, 36, ApplicationStatus.SUBMITTED, CREATED_AT);
+                CreditCurrency.PLN, 36, ApplicationStatus.SUBMITTED, CREATED_AT, null, null, 0);
     }
 }

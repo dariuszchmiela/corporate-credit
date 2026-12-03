@@ -24,6 +24,7 @@ class CreditApplicationServiceTest {
     private static final String TAX_ID = "1234567890";
     private static final BigDecimal VALID_AMOUNT = new BigDecimal("250000");
     private static final int VALID_TERM = 36;
+    private static final String REASON = "Insufficient collateral";
 
     private final CreditApplicationService service = new CreditApplicationService(
             new StubRepository(),
@@ -86,6 +87,44 @@ class CreditApplicationServiceTest {
                                 .containsExactly(
                                         CreditApplicationService.AMOUNT_FIELD,
                                         CreditApplicationService.TERM_MONTHS_FIELD));
+    }
+
+    @Test
+    void decideApprovesApplicationAndStampsClockTime() {
+        CreditApplication created = service.create(request(VALID_AMOUNT, VALID_TERM));
+
+        CreditApplication decided = service.decide(created.id(), new DecisionRequest(Decision.APPROVE, null));
+
+        assertThat(decided.status()).isEqualTo(ApplicationStatus.APPROVED);
+        assertThat(decided.decidedAt()).isEqualTo(NOW);
+        assertThat(service.get(created.id())).isEqualTo(decided);
+    }
+
+    @Test
+    void decideStoresRejectionReason() {
+        CreditApplication created = service.create(request(VALID_AMOUNT, VALID_TERM));
+
+        CreditApplication decided = service.decide(created.id(), new DecisionRequest(Decision.REJECT, REASON));
+
+        assertThat(decided.status()).isEqualTo(ApplicationStatus.REJECTED);
+        assertThat(decided.decisionReason()).isEqualTo(REASON);
+    }
+
+    @Test
+    void decideThrowsWhenApplicationIsAlreadyDecided() {
+        CreditApplication created = service.create(request(VALID_AMOUNT, VALID_TERM));
+        service.decide(created.id(), new DecisionRequest(Decision.APPROVE, null));
+
+        assertThatThrownBy(() -> service.decide(created.id(), new DecisionRequest(Decision.REJECT, REASON)))
+                .isInstanceOf(InvalidStatusTransitionException.class);
+    }
+
+    @Test
+    void decideThrowsWhenApplicationIsMissing() {
+        UUID unknownId = UUID.randomUUID();
+
+        assertThatThrownBy(() -> service.decide(unknownId, new DecisionRequest(Decision.APPROVE, null)))
+                .isInstanceOf(CreditApplicationNotFoundException.class);
     }
 
     private CreditApplicationRequest request(BigDecimal amount, int termMonths) {

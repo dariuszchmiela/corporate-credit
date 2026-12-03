@@ -12,5 +12,17 @@ public record CreditApplication(
         CreditCurrency currency,
         int termMonths,
         ApplicationStatus status,
-        Instant createdAt) {
+        Instant createdAt,
+        Instant decidedAt,
+        String decisionReason,
+        long version) {
+
+    public CreditApplication decide(ApplicationStatus target, String reason, Instant decidedAt) {
+        if (!status.canTransitionTo(target)) {
+            throw new InvalidStatusTransitionException(status, target);
+        }
+        return new CreditApplication(
+                id, companyName, taxId, amount, currency, termMonths,
+                target, createdAt, decidedAt, reason, version);
+    }
 }

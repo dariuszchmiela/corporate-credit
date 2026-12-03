@@ -12,7 +12,9 @@ public record CreditApplicationResponse(
         CreditCurrency currency,
         int termMonths,
         ApplicationStatus status,
-        Instant createdAt) {
+        Instant createdAt,
+        Instant decidedAt,
+        String decisionReason) {
 
     public static CreditApplicationResponse from(CreditApplication application) {
         return new CreditApplicationResponse(
@@ -23,6 +25,8 @@ public record CreditApplicationResponse(
                 application.currency(),
                 application.termMonths(),
                 application.status(),
-                application.createdAt());
+                application.createdAt(),
+                application.decidedAt(),
+                application.decisionReason());
     }
 }
