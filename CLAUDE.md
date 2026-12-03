@@ -28,12 +28,11 @@
 - Test constants are local to the test class.
 
 ## Git
-- One branch and one PR per task.
+- Commit directly to `main` after `./mvnw verify` is green. One commit per task.
 - English commit messages: `<PARENT>_<N> Message`.
 - No `Co-Authored-By`.
-- Never push to `main`.
 
 ## Workflow
 - Read existing code first.
-- List test cases in the PR description.
+- List test cases in the commit body.
 - Check the docs instead of guessing APIs.
