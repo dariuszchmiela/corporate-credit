@@ -38,6 +38,16 @@ From [CLAUDE.md](../CLAUDE.md):
 - Frontend: standalone components, lazy `loadComponent` routes, typed forms, `OnPush`, no `any`, HTTP services in `core/api`; before a commit run the frontend tests and `npm run build`.
 - Docs: a behavior change updates the matching file in `docs/`; a new decision is a new ADR.
 
+## Docs bundle for NotebookLM
+
+`docs/notebooklm/corporate-credit-full.md` joins `README.md` and the files of `docs/` (without `openapi.yaml`) into one file, in the order README, architecture, domain, data model, API, MF integration, security, frontend, testing, operations, development, ADRs, glossary, each part under a `# File: <path>` header. Rebuild it after every docs change:
+
+```bash
+scripts/build-docs-bundle.sh
+```
+
+`DocsBundleTest` fails when the committed bundle differs from the script output and prints this command.
+
 ## Checklist: adding an endpoint
 
 1. Request and response as records in `creditapplication` (or a new package), with Bean Validation on the request.
@@ -48,6 +58,6 @@ From [CLAUDE.md](../CLAUDE.md):
 6. Schema change: a new Liquibase changeset file included in the master changelog; entity and mapper updated.
 7. Tests: unit test of the service, `@WebMvcTest` for the controller, `SecurityAuthorizationTest`-style tests for the roles, a database test when persistence changes.
 8. Regenerate `docs/api/openapi.yaml` ([API](api.md#regenerating-the-contract)).
-9. Update [api.md](api.md) and the other affected docs; add an ADR for a new decision.
+9. Update [api.md](api.md) and the other affected docs; add an ADR for a new decision; rebuild the docs bundle.
 10. Frontend: method in `core/api`, model, component and tests when the UI changes.
 11. `./mvnw verify` in `backend`, tests and build in `frontend`, commit, push, wait for CI.
