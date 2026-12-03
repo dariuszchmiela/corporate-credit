@@ -70,7 +70,11 @@ curl -u analyst:analyst123 http://localhost:8080/api/v1/credit-applications
 ```
 
 `/actuator/health/**` and `/actuator/info` are public; the rest of Actuator and Swagger UI need a login.
-The frontend does not send credentials yet, so it works against the API only after a login is added.
+
+The frontend shows a login page (`/login`) and sends the credentials as a Basic header on every `/api` call.
+The session lives only in memory, so a page reload logs out. `GET /api/v1/me` returns the login and roles that the UI uses:
+"New application" is visible for ANALYST and the decision panel for APPROVER.
+A 401 from the API logs out and returns to the login page.
 
 ## API docs and operations
 

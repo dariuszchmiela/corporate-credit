@@ -1,0 +1,17 @@
+<h1>Log in</h1>
+
+<p *ngIf="error" class="error" role="alert">{{ error }}</p>
+
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <div class="field">
+    <label for="username">Login</label>
+    <input id="username" type="text" autocomplete="username" formControlName="username" />
+  </div>
+
+  <div class="field">
+    <label for="password">Password</label>
+    <input id="password" type="password" autocomplete="current-password" formControlName="password" />
+  </div>
+
+  <button type="submit" class="submit" [disabled]="submitting">{{ submitting ? 'Logging in...' : 'Log in' }}</button>
+</form>

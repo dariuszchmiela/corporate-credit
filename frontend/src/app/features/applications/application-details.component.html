@@ -31,7 +31,7 @@
       </ng-container>
     </dl>
 
-    <form *ngIf="application.status === 'SUBMITTED'" class="decision-panel" [formGroup]="form" (ngSubmit)="reject(application)">
+    <form *ngIf="application.status === 'SUBMITTED' && (canDecide$ | async)" class="decision-panel" [formGroup]="form" (ngSubmit)="reject(application)">
       <h2>Decision</h2>
       <label for="reason">Reason (required to reject)</label>
       <textarea id="reason" rows="3" formControlName="reason"></textarea>

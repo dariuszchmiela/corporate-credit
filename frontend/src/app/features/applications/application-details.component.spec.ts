@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { of, throwError } from 'rxjs';
 
+import { AuthService } from '../../core/auth/auth.service';
 import { CreditApplicationApi } from '../../core/api/credit-application.api';
 import { CreditApplicationResponse } from '../../core/api/credit-application.models';
 import { ApplicationDetailsComponent } from './application-details.component';
@@ -30,6 +31,7 @@ describe('ApplicationDetailsComponent', () => {
   let decideSpy: jasmine.Spy;
   let element: HTMLElement;
   let harness: RouterTestingHarness;
+  let isApprover: boolean;
 
   async function open(): Promise<void> {
     harness = await RouterTestingHarness.create();
@@ -51,12 +53,14 @@ describe('ApplicationDetailsComponent', () => {
   }
 
   beforeEach(() => {
+    isApprover = true;
     getSpy = jasmine.createSpy('get').and.returnValue(of(application()));
     decideSpy = jasmine.createSpy('decide').and.returnValue(of(application({ status: 'APPROVED' })));
     TestBed.configureTestingModule({
       providers: [
         provideRouter([{ path: 'applications/:id', component: ApplicationDetailsComponent }]),
         { provide: CreditApplicationApi, useValue: { get: getSpy, decide: decideSpy } },
+        { provide: AuthService, useValue: { hasRole$: (role: string) => of(isApprover && role === 'APPROVER') } },
       ],
     });
   });
@@ -83,6 +87,15 @@ describe('ApplicationDetailsComponent', () => {
   it('shows the decision panel only for SUBMITTED applications', async () => {
     await open();
     expect(element.querySelector('.decision-panel')).not.toBeNull();
+  });
+
+  it('hides the decision panel from users without the APPROVER role', async () => {
+    isApprover = false;
+
+    await open();
+
+    expect(element.textContent).toContain('Acme Sp. z o.o.');
+    expect(element.querySelector('.decision-panel')).toBeNull();
   });
 
   it('hides the decision panel for decided applications', async () => {

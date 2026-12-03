@@ -1,6 +1,6 @@
 <div class="heading">
   <h1>Credit applications</h1>
-  <a class="new-application" routerLink="/applications/new">New application</a>
+  <a *ngIf="canCreate$ | async" class="new-application" routerLink="/applications/new">New application</a>
 </div>
 
 <div class="toolbar">

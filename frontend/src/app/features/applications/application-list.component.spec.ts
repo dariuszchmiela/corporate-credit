@@ -4,6 +4,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { TestBed } from '@angular/core/testing';
 import { Observable, Subject, of, throwError } from 'rxjs';
 
+import { AuthService } from '../../core/auth/auth.service';
 import { CreditApplicationApi } from '../../core/api/credit-application.api';
 import {
   CreditApplicationListQuery,
@@ -39,6 +40,7 @@ describe('ApplicationListComponent', () => {
 
   let listSpy: jasmine.Spy<(query: CreditApplicationListQuery) => Observable<PageResponse<CreditApplicationResponse>>>;
   let router: Router;
+  let canCreate: boolean;
 
   async function open(url = LIST_URL): Promise<{ harness: RouterTestingHarness; element: HTMLElement }> {
     const harness = await RouterTestingHarness.create();
@@ -53,6 +55,7 @@ describe('ApplicationListComponent', () => {
   }
 
   beforeEach(() => {
+    canCreate = true;
     listSpy = jasmine.createSpy('list').and.returnValue(
       of(
         page([
@@ -62,7 +65,7 @@ describe('ApplicationListComponent', () => {
       ),
     );
     TestBed.configureTestingModule({
-      providers: [provideRouter([{ path: 'applications', component: ApplicationListComponent }, { path: 'applications/:id', component: ApplicationListComponent }]), { provide: CreditApplicationApi, useValue: { list: listSpy } }],
+      providers: [provideRouter([{ path: 'applications', component: ApplicationListComponent }, { path: 'applications/:id', component: ApplicationListComponent }]), { provide: CreditApplicationApi, useValue: { list: listSpy } }, { provide: AuthService, useValue: { hasRole$: (role: string) => of(canCreate && role === 'ANALYST') } }],
     });
     router = TestBed.inject(Router);
   });
@@ -171,6 +174,13 @@ describe('ApplicationListComponent', () => {
     await settle(harness);
 
     expect(router.url).toBe('/applications/11111111-1111-1111-1111-111111111111');
+  });
+
+  it('hides the new application link for users without the ANALYST role', async () => {
+    canCreate = false;
+    const { element } = await open();
+
+    expect(element.querySelector('.new-application')).toBeNull();
   });
 
   it('links to the new application form', async () => {

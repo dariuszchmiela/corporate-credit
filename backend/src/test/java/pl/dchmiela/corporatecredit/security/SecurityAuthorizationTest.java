@@ -73,7 +73,7 @@ class SecurityAuthorizationTest {
     void listWithoutLoginReturns401ProblemDetail() throws Exception {
         mockMvc.perform(get(BASE_PATH))
                 .andExpect(status().isUnauthorized())
-                .andExpect(header().exists("WWW-Authenticate"))
+                .andExpect(header().doesNotExist("WWW-Authenticate"))
                 .andExpect(jsonPath("$.status").value(401))
                 .andExpect(jsonPath("$.detail").value("Authentication is required"));
     }

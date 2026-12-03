@@ -7,6 +7,7 @@ import { BehaviorSubject, Observable, catchError, combineLatest, map, of, startW
 
 import { CreditApplicationApi } from '../../core/api/credit-application.api';
 import { CreditApplicationResponse, Decision } from '../../core/api/credit-application.models';
+import { AuthService } from '../../core/auth/auth.service';
 import { applyProblemToForm } from '../../core/api/problem-form-errors';
 import { problemMessage } from '../../core/api/problem-message';
 import { firstError } from './field-errors';
@@ -38,6 +39,7 @@ export class ApplicationDetailsComponent {
     maxlength: `Reason can have at most ${REASON_MAX_LENGTH} characters`,
   };
   readonly viewModel$: Observable<DetailsViewModel>;
+  readonly canDecide$: Observable<boolean> = this.auth.hasRole$('APPROVER');
 
   deciding = false;
   actionError: string | null = null;
@@ -47,6 +49,7 @@ export class ApplicationDetailsComponent {
   constructor(
     private readonly formBuilder: NonNullableFormBuilder,
     private readonly api: CreditApplicationApi,
+    private readonly auth: AuthService,
     private readonly route: ActivatedRoute,
     private readonly changeDetector: ChangeDetectorRef,
   ) {

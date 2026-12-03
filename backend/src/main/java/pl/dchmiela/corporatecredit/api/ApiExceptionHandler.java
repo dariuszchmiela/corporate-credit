@@ -30,7 +30,6 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     static final String VALIDATION_DETAIL = "Request validation failed";
     static final String UNAUTHENTICATED_DETAIL = "Authentication is required";
     static final String ACCESS_DENIED_DETAIL = "You do not have permission to perform this operation";
-    static final String BASIC_CHALLENGE = "Basic realm=\"corporate-credit\"";
     static final String CONCURRENT_MODIFICATION_DETAIL = "Credit application was modified concurrently, retry";
 
     @Override
@@ -76,10 +75,8 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     @ExceptionHandler(AuthenticationException.class)
-    public ResponseEntity<ProblemDetail> handleUnauthenticated() {
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                .header(HttpHeaders.WWW_AUTHENTICATE, BASIC_CHALLENGE)
-                .body(ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, UNAUTHENTICATED_DETAIL));
+    public ProblemDetail handleUnauthenticated() {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, UNAUTHENTICATED_DETAIL);
     }
 
     @ExceptionHandler(AccessDeniedException.class)

@@ -12,6 +12,7 @@ import {
   PageResponse,
   SortField,
 } from '../../core/api/credit-application.models';
+import { AuthService } from '../../core/auth/auth.service';
 import { problemMessage } from '../../core/api/problem-message';
 import { STATUSES, queryFromParams } from './list-query';
 
@@ -36,11 +37,13 @@ export class ApplicationListComponent {
   readonly statuses: ApplicationStatus[] = STATUSES;
   readonly statusControl = new FormControl<StatusFilter>('', { nonNullable: true });
   readonly viewModel$: Observable<ListViewModel>;
+  readonly canCreate$: Observable<boolean> = this.auth.hasRole$('ANALYST');
 
   constructor(
     private readonly api: CreditApplicationApi,
     private readonly route: ActivatedRoute,
     private readonly router: Router,
+    private readonly auth: AuthService,
   ) {
     this.viewModel$ = this.route.queryParamMap.pipe(
       map(queryFromParams),
